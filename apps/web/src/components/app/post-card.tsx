@@ -12,22 +12,36 @@ import {
   Pencil,
   Share2,
   Trash2,
+  UserRoundPlus,
   UserRoundX,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useSpill } from "@/providers/spill-provider";
+import { PublicationFeedback } from "@/components/ui/publication-feedback";
+import type { PublicationError } from "@/lib/community-client";
 import type { Post } from "@/types/models";
 import { Avatar } from "./avatar";
+import { PostActionDialog } from "./post-action-dialog";
 import styles from "./post-card.module.css";
 
 export function PostCard({ post }: { post: Post }) {
-  const { blockAuthor, muteAuthor, removePost, toggleLike, toggleSaved, updatePost, voteInPoll } = useSpill();
+  const { viewer, blockAuthor, followAuthor, hidePost, muteAuthor, removePost, toggleLike, toggleSaved, updatePost, voteInPoll } = useSpill();
   const [shareState, setShareState] = useState<"idle" | "shared" | "copied">("idle");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<"report" | "reportAccount" | "delete" | null>(null);
+  const menuId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
+  const [editPending, setEditPending] = useState(false);
+  const [editError, setEditError] = useState<PublicationError>();
   const [draft, setDraft] = useState(post.content);
   const [feedback, setFeedback] = useState("");
+
+  useEffect(() => {
+    if (menuOpen) menuRef.current?.querySelector("button")?.focus();
+  }, [menuOpen]);
 
   useEffect(() => {
     if (shareState === "idle") return;
@@ -59,16 +73,40 @@ export function PostCard({ post }: { post: Post }) {
   }
 
   const postHref = `/post/${post.id}`;
-  const isOwnPost = post.author === "sunflower" || post.id.startsWith("spill-");
+  const isOwnPost = post.ownedByViewer ?? (post.author === "sunflower" || post.id.startsWith("spill-"));
 
-  function reportPost() {
+  function closeMenu() {
     setMenuOpen(false);
-    setFeedback("Report received. Thanks for looking out for the community.");
+    menuTrigger.current?.focus();
   }
 
-  function saveEdit() {
-    if (!draft.trim()) return;
-    updatePost(post.id, draft);
+  function closeDialog() {
+    setDialog(null);
+    window.requestAnimationFrame(() => menuTrigger.current?.focus());
+  }
+
+  function handleMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+    const items = Array.from(event.currentTarget.querySelectorAll("button"));
+    const index = items.findIndex((item) => item === document.activeElement);
+    const destinations: Record<string, number | undefined> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 };
+    const next = destinations[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    items[(next + items.length) % items.length]?.focus();
+  }
+
+  async function saveEdit() {
+    if (!draft.trim() || editPending) return;
+    setEditPending(true);
+    setEditError(undefined);
+    const result = await updatePost(post.id, draft);
+    setEditPending(false);
+    if (!result.ok) { setEditError(result); return; }
     setEditing(false);
     setFeedback("Your spill was updated.");
   }
@@ -82,43 +120,59 @@ export function PostCard({ post }: { post: Post }) {
           <div className={styles.meta}>
             <Link href={postHref}><strong>{post.author}</strong></Link>
             <span className={styles.topic}>{post.topic}</span>
-            <time dateTime={post.time === "now" ? new Date().toISOString() : undefined}>{post.time} ago</time>
-            {post.anonymous ? <span className={styles.anonymous}>Anonymous</span> : null}
+            <div className={styles.byline}>
+              <time>{post.time === "now" ? "Just now" : `${post.time} ago`}</time>
+              {post.anonymous && post.author.toLowerCase() !== "anonymous" ? <span>Anonymous</span> : null}
+            </div>
           </div>
           <button
             className={styles.more}
             type="button"
             aria-label={`More options for ${post.author}’s spill`}
             aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            aria-controls={menuOpen ? menuId : undefined}
+            ref={menuTrigger}
             onClick={() => setMenuOpen((open) => !open)}
           >
             <MoreHorizontal aria-hidden="true" />
           </button>
           {menuOpen ? (
-            <div className={styles.menu} role="menu">
+            <div id={menuId} ref={menuRef} className={styles.menu} role="menu" aria-label="Spill actions"
+              onKeyDown={handleMenuKey} onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== menuTrigger.current) {
+                  setMenuOpen(false);
+                }
+              }}>
               {isOwnPost ? (
                 <>
-                  <button type="button" role="menuitem" onClick={() => { setEditing(true); setMenuOpen(false); }}>
+                  <button type="button" role="menuitem" tabIndex={-1} onClick={() => { setDraft(post.content); setEditError(undefined); setEditing(true); closeMenu(); }}>
                     <Pencil aria-hidden="true" /> Edit spill
                   </button>
-                  <button className={styles.dangerAction} type="button" role="menuitem" onClick={() => removePost(post.id)}>
+                  <button className={styles.dangerAction} type="button" role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); setDialog("delete"); }}>
                     <Trash2 aria-hidden="true" /> Delete spill
                   </button>
                 </>
               ) : (
                 <>
-                  <button type="button" role="menuitem" onClick={reportPost}>
+                  <button type="button" role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); setDialog("report"); }}>
                     <Flag aria-hidden="true" /> Report spill
                   </button>
-                  <button type="button" role="menuitem" onClick={() => removePost(post.id)}>
+                  {viewer && !post.anonymous ? <button type="button" role="menuitem" tabIndex={-1}
+                    onClick={() => { closeMenu(); setDialog("reportAccount"); }}><Flag aria-hidden="true" /> Report account</button> : null}
+                  <button type="button" role="menuitem" tabIndex={-1} onClick={() => hidePost(post.id)}>
                     <EyeOff aria-hidden="true" /> Hide spill
                   </button>
-                  <button type="button" role="menuitem" onClick={() => muteAuthor(post.author)}>
+                  {!post.anonymous ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => muteAuthor(post.author)}>
                     <VolumeX aria-hidden="true" /> Mute @{post.author}
-                  </button>
-                  <button className={styles.dangerAction} type="button" role="menuitem" onClick={() => blockAuthor(post.author)}>
+                  </button> : null}
+                  {viewer && !post.anonymous ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => {
+                    closeMenu();
+                    followAuthor(post.author, !post.followingAuthor);
+                  }}><UserRoundPlus aria-hidden="true" /> {post.followingAuthor ? "Unfollow" : "Follow"} @{post.author}</button> : null}
+                  {!post.anonymous ? <button className={styles.dangerAction} type="button" role="menuitem" tabIndex={-1} onClick={() => blockAuthor(post.author)}>
                     <UserRoundX aria-hidden="true" /> Block @{post.author}
-                  </button>
+                  </button> : null}
                 </>
               )}
             </div>
@@ -132,10 +186,12 @@ export function PostCard({ post }: { post: Post }) {
         {editing ? (
           <div className={styles.editPanel}>
             <label className="sr-only" htmlFor={`edit-${post.id}`}>Edit spill</label>
-            <textarea id={`edit-${post.id}`} value={draft} maxLength={500} onChange={(event) => setDraft(event.target.value)} />
+            <textarea id={`edit-${post.id}`} value={draft} disabled={editPending} maxLength={500} onChange={(event) => setDraft(event.target.value)} />
+            {editError ? <PublicationFeedback error={editError}
+              onRewrite={(text) => { setDraft(text); setEditError(undefined); }} /> : null}
             <div>
-              <button type="button" onClick={() => { setDraft(post.content); setEditing(false); }}>Cancel</button>
-              <button type="button" onClick={saveEdit} disabled={!draft.trim()}>Save changes</button>
+              <button type="button" disabled={editPending} onClick={() => { setDraft(post.content); setEditing(false); }}>Cancel</button>
+              <button type="button" onClick={saveEdit} disabled={!draft.trim() || editPending}>{editPending ? "Checking…" : "Save changes"}</button>
             </div>
           </div>
         ) : (
@@ -147,7 +203,7 @@ export function PostCard({ post }: { post: Post }) {
                   src={post.image}
                   alt="Attached photo"
                   fill
-                  unoptimized={post.image.startsWith("data:")}
+                  unoptimized={post.image.startsWith("data:") || post.image.startsWith("/api/media/")}
                   sizes="(max-width: 759px) calc(100vw - 88px), (max-width: 1179px) calc(100vw - 190px), 670px"
                 />
               </span>
@@ -210,6 +266,10 @@ export function PostCard({ post }: { post: Post }) {
         </footer>
         {feedback ? <p className={styles.feedback} role="status">{feedback}</p> : null}
       </div>
+      {dialog ? <PostActionDialog action={dialog === "delete" ? "delete" : "report"} target={dialog === "reportAccount" ? "account" : "spill"} post={post} live={Boolean(viewer)}
+        onClose={closeDialog}
+        onDelete={() => removePost(post.id)}
+        onReport={(message) => { setFeedback(message); closeDialog(); }} /> : null}
     </article>
   );
 }

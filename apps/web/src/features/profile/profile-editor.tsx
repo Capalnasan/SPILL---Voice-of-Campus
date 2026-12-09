@@ -6,10 +6,12 @@ import { useSpill } from "@/providers/spill-provider";
 import styles from "./profile-view.module.css";
 
 export function ProfileEditor({ onClose }: { onClose: () => void }) {
-  const { profile, updateProfile } = useSpill();
+  const { viewer, profile, updateProfile } = useSpill();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [bio, setBio] = useState(profile.bio);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -17,11 +19,15 @@ export function ProfileEditor({ onClose }: { onClose: () => void }) {
     return () => dialog?.close();
   }, []);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!displayName.trim()) return;
-    updateProfile({ displayName, bio });
-    onClose();
+    setPending(true);
+    if (await updateProfile({ displayName, bio })) onClose();
+    else {
+      setError("Your profile could not be saved. Try again.");
+      setPending(false);
+    }
   }
 
   return (
@@ -38,15 +44,16 @@ export function ProfileEditor({ onClose }: { onClose: () => void }) {
         </header>
         <label>Display name
           <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} required maxLength={40} />
-          <small>Your handle stays @sunflower.</small>
+          <small>Your handle stays @{viewer?.name ?? "sunflower"}.</small>
         </label>
         <label>Bio
           <textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength={160} rows={3} />
           <small>{bio.length}/160</small>
         </label>
+        {error ? <p role="alert">{error}</p> : null}
         <footer>
           <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={!displayName.trim()}>Save profile</button>
+          <button type="submit" disabled={!displayName.trim() || pending}>Save profile</button>
         </footer>
       </form>
     </dialog>

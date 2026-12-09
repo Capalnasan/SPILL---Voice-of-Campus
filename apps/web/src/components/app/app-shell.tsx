@@ -64,7 +64,7 @@ function NavLink({ item, unreadActivityCount, compact = false }: { item: NavItem
 }
 
 function LeftRail() {
-  const { openComposer, unreadActivityCount } = useSpill();
+  const { viewer, openComposer, unreadActivityCount } = useSpill();
 
   return (
     <aside className={styles.leftRail} aria-label="Primary navigation">
@@ -73,6 +73,7 @@ function LeftRail() {
         {navItems.map((item) => (
           <NavLink item={item} unreadActivityCount={unreadActivityCount} key={item.href} />
         ))}
+        {viewer ? <NavLink item={{ label: "Campus issues", href: "/issues", icon: FileText }} unreadActivityCount={unreadActivityCount} /> : null}
       </nav>
       <button className={styles.spillButton} type="button" onClick={openComposer}>
         <PenLine aria-hidden="true" />
@@ -100,7 +101,7 @@ function TopicIcon({ icon }: { icon: (typeof trendingTopics)[number]["icon"] }) 
 }
 
 function RightRail() {
-  const { profile, preferences } = useSpill();
+  const { viewer, profile, preferences } = useSpill();
   return (
     <aside className={styles.rightRail} aria-label="Community highlights">
       <Link className={styles.profileSummary} href="/profile">
@@ -109,7 +110,7 @@ function RightRail() {
         <ChevronDown aria-hidden="true" />
       </Link>
 
-      <section className={styles.railPanel}>
+      {!viewer ? <section className={styles.railPanel}>
         <h2 className="display-type">Happening now</h2>
         <div className={styles.topicList}>
           {trendingTopics.map((topic) => (
@@ -123,7 +124,7 @@ function RightRail() {
             <strong>Explore more topics</strong><ChevronRight aria-hidden="true" />
           </Link>
         </div>
-      </section>
+      </section> : null}
 
       <section className={styles.railPanel}>
         <h2 className="display-type">Your space</h2>
@@ -135,7 +136,7 @@ function RightRail() {
           <FileText aria-hidden="true" />
           <span><strong>Community rules</strong><small>Keep it kind, real, and respectful</small></span>
         </Link>
-        <Link className={styles.spaceRow} href="/profile">
+        <Link className={styles.spaceRow} href="/settings">
           <SlidersHorizontal aria-hidden="true" />
           <span><strong>Tune your feed</strong><small>Choose what you see (and don’t)</small></span>
         </Link>

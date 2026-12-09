@@ -1,9 +1,10 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue } from "react";
 import { ArrowUpRight, Search, Sparkles, TrendingUp } from "lucide-react";
 import { PostCard } from "@/components/app/post-card";
 import { PageHeading } from "@/components/ui/page-heading";
+import { LoadMore } from "@/components/ui/load-more";
 import { trendingTopics } from "@/data/mock-data";
 import { useSpill } from "@/providers/spill-provider";
 import styles from "./explore-view.module.css";
@@ -15,17 +16,16 @@ const communities = [
 ];
 
 export function ExploreView() {
-  const { posts } = useSpill();
-  const [query, setQuery] = useState("");
+  const { viewer, posts, search: query, setSearch: setQuery, storageReady, storageError } = useSpill();
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-  const results = deferredQuery
+  const results = viewer ? posts : deferredQuery
     ? posts.filter((post) =>
         `${post.author} ${post.topic} ${post.content}`.toLowerCase().includes(deferredQuery),
       )
     : posts.slice(0, 2);
 
   return (
-    <main>
+    <div>
       <PageHeading
         title="Explore"
         description="Follow a thought, find your people, or wander somewhere unexpected."
@@ -40,14 +40,13 @@ export function ExploreView() {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search spills, topics, or people…"
           />
-          <kbd>/</kbd>
         </label>
 
-        {deferredQuery ? (
+        {!storageReady && viewer ? <p role="status">Searching spills…</p> : storageError && viewer ? <p role="alert">{storageError}</p> : deferredQuery ? (
           <section aria-labelledby="search-results" className={styles.results}>
             <div className={styles.sectionTitleRow}>
               <h2 id="search-results">Results for “{query}”</h2>
-              <span>{results.length} found</span>
+              <span>{results.length} shown</span>
             </div>
             {results.length ? (
               results.map((post) => <PostCard key={post.id} post={post} />)
@@ -61,7 +60,7 @@ export function ExploreView() {
           </section>
         ) : (
           <>
-            <section aria-labelledby="trending-title" className={styles.trending}>
+            {!viewer ? <section aria-labelledby="trending-title" className={styles.trending}>
               <div className={styles.sectionTitleRow}>
                 <h2 id="trending-title">Happening now</h2>
                 <TrendingUp size={21} aria-hidden="true" />
@@ -78,9 +77,9 @@ export function ExploreView() {
                   </button>
                 ))}
               </div>
-            </section>
+            </section> : null}
 
-            <section aria-labelledby="communities-title" className={styles.communities}>
+            {!viewer ? <section aria-labelledby="communities-title" className={styles.communities}>
               <div className={styles.sectionTitleRow}>
                 <h2 id="communities-title">Find your corner</h2>
                 <span>Communities for every kind of day</span>
@@ -95,7 +94,7 @@ export function ExploreView() {
                   </button>
                 ))}
               </div>
-            </section>
+            </section> : null}
 
             <section aria-labelledby="conversation-title" className={styles.results}>
               <div className={styles.sectionTitleRow}>
@@ -103,11 +102,13 @@ export function ExploreView() {
                 <span>Fresh from your campus</span>
               </div>
               {results.map((post) => <PostCard key={post.id} post={post} />)}
+              {!results.length ? <p>No spills to explore yet.</p> : null}
             </section>
           </>
         )}
+        <LoadMore list="posts">Load more results</LoadMore>
       </div>
-    </main>
+    </div>
   );
 }
 

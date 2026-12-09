@@ -4,7 +4,11 @@ import { useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Flag, Heart, Reply as ReplyIcon, Send, Trash2, X } from "lucide-react";
 import { PostCard } from "@/components/app/post-card";
+import { PostActionDialog } from "@/components/app/post-action-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadMore } from "@/components/ui/load-more";
+import { PublicationFeedback } from "@/components/ui/publication-feedback";
+import type { PublicationError } from "@/lib/community-client";
 import { useSpill } from "@/providers/spill-provider";
 import type { ConversationReply } from "@/types/models";
 import styles from "./post-detail-view.module.css";
@@ -42,20 +46,34 @@ function orderThread(replies: ConversationReply[], sort: ReplySort) {
 }
 
 export function PostDetailView({ postId }: { postId: string }) {
-  const { posts, replies, addReply, removeReply, toggleReplyLike, toggleSaved, showNotice, storageReady } = useSpill();
+  const { viewer, posts, replies, addReply, removeReply, toggleReplyLike, toggleSaved, showNotice, storageReady } = useSpill();
   const post = posts.find((candidate) => candidate.id === postId);
   const [reply, setReply] = useState("");
+  const [pending, setPending] = useState(false);
+  const [replyError, setReplyError] = useState<PublicationError>();
   const [sort, setSort] = useState<ReplySort>("relevant");
   const [targetId, setTargetId] = useState<string>();
+  const [reportId, setReportId] = useState<string>();
+  const reportTrigger = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const target = replies.find((item) => item.id === targetId && item.postId === postId && !item.deleted);
+  const target = replies.find((item) => item.id === targetId && item.postId === postId && !item.deleted && !item.hiddenByBlock);
   const conversation = replies.filter((item) => item.postId === postId);
   const ordered = orderThread(conversation, sort);
-  const replyCount = conversation.filter((item) => !item.deleted).length;
+  const replyCount = conversation.filter((item) => !item.deleted && !item.hiddenByBlock).length;
 
-  function submitReply(event: FormEvent<HTMLFormElement>) {
+  function closeReport() {
+    setReportId(undefined);
+    window.requestAnimationFrame(() => reportTrigger.current?.focus());
+  }
+
+  async function submitReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!addReply(postId, reply, target?.id)) return;
+    if (pending) return;
+    setPending(true);
+    setReplyError(undefined);
+    const saved = await addReply(postId, reply, target?.id);
+    setPending(false);
+    if (!saved.ok) { setReplyError(saved); return; }
     setReply("");
     setTargetId(undefined);
     inputRef.current?.focus();
@@ -117,29 +135,37 @@ export function PostDetailView({ postId }: { postId: string }) {
           <EmptyState title="Be the first to reply." description="A little kindness can start a good conversation." />
         ) : ordered.map(({ reply: item, depth }) => (
           <article key={item.id} className={`${styles.reply} ${depth ? styles.nested : ""}`}
-            style={{ "--reply-depth": depth } as CSSProperties} aria-label={`Reply by ${item.author}`}>
+            style={{ "--reply-depth": depth } as CSSProperties} aria-label={item.hiddenByBlock ? "Hidden reply" : item.deleted ? "Deleted reply" : `Reply by ${item.author}`}>
             <span className={`${styles.avatar} ${styles[item.avatarTone]}`} aria-hidden="true">
               {item.author.slice(0, 1).toUpperCase()}
             </span>
             <div className={styles.replyBody}>
               <header>
-                <strong>{item.deleted ? "Deleted reply" : item.author}</strong>
+                <strong>{item.hiddenByBlock ? "Hidden reply" : item.deleted ? "Deleted reply" : item.author}</strong>
                 <time>{item.time}</time>
-                {!item.deleted ? (
-                  item.author === "sunflower" ? (
+                {!item.deleted && !item.hiddenByBlock ? (
+                  (item.ownedByViewer ?? (item.author === "sunflower")) ? (
                     <button type="button" aria-label="Delete your reply" onClick={() => deleteReply(item)}>
                       <Trash2 size={16} aria-hidden="true" />
                     </button>
                   ) : (
                     <button type="button" aria-label={`Report reply by ${item.author}`}
-                      onClick={() => showNotice("Reply report noted for this preview. Thanks for looking out for the community.")}>
+                      onClick={(event) => {
+                        if (!viewer) showNotice("Reply report noted for this preview. Thanks for looking out for the community.");
+                        else {
+                          reportTrigger.current = event.currentTarget;
+                          setReportId(item.id);
+                        }
+                      }}>
                       <Flag size={16} aria-hidden="true" />
                     </button>
                   )
                 ) : null}
               </header>
-              <p className={item.deleted ? styles.deleted : undefined}>{item.deleted ? "This reply was deleted." : item.content}</p>
-              {!item.deleted ? (
+              <p className={item.deleted || item.hiddenByBlock ? styles.deleted : undefined}>
+                {item.hiddenByBlock ? "Reply from a blocked account." : item.deleted ? "This reply was deleted." : item.content}
+              </p>
+              {!item.deleted && !item.hiddenByBlock ? (
                 <div className={styles.replyActions}>
                   <button type="button" className={item.liked ? styles.liked : ""}
                     aria-label={item.liked ? `Unlike reply. ${item.likes} likes` : `Like reply. ${item.likes} likes`}
@@ -157,7 +183,13 @@ export function PostDetailView({ postId }: { postId: string }) {
         ))}
       </section>
 
+      <LoadMore list="replies">Load more replies</LoadMore>
+      {reportId && viewer ? <PostActionDialog action="report" post={post} live target="reply" replyId={reportId}
+        onClose={closeReport} onReport={(message) => { showNotice(message); closeReport(); }} /> : null}
       <form className={styles.replyComposer} onSubmit={submitReply}>
+        {replyError ? <PublicationFeedback className={styles.replyTarget} error={replyError}
+          onRewrite={replyError.suggestedRewrite && replyError.suggestedRewrite.length <= 280
+            ? (text) => { setReply(text); setReplyError(undefined); inputRef.current?.focus(); } : undefined} /> : null}
         {target ? (
           <div className={styles.replyTarget}>
             <span>Replying to <strong>@{target.author}</strong></span>
@@ -169,13 +201,13 @@ export function PostDetailView({ postId }: { postId: string }) {
         <span className={`${styles.avatar} ${styles.lime}`} aria-hidden="true">S</span>
         <label>
           <span className="sr-only">Write a reply</span>
-          <input ref={inputRef} value={reply} onChange={(event) => setReply(event.target.value)}
+          <input ref={inputRef} value={reply} readOnly={pending} onChange={(event) => setReply(event.target.value)}
             placeholder={target ? `Reply to @${target.author}…` : "Write a reply…"} maxLength={280} />
         </label>
-        <button type="submit" aria-label="Send reply" disabled={!reply.trim()}>
+        <button type="submit" aria-label="Send reply" disabled={!reply.trim() || pending}>
           <Send size={18} aria-hidden="true" />
         </button>
-        <div className={styles.composerHint}><span>Keep it kind. Keep it real.</span><span>{reply.length}/280</span></div>
+        <div className={styles.composerHint}><span role="status">{pending ? "Checking your reply before posting…" : ""}</span><span>{reply.length}/280</span></div>
       </form>
     </section>
   );

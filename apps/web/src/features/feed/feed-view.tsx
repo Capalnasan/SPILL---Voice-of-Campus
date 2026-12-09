@@ -1,9 +1,11 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo } from "react";
 import { PostCard } from "@/components/app/post-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LoadMore } from "@/components/ui/load-more";
+import { navigateTabs } from "@/components/ui/tab-navigation";
 import { useSpill, type FeedTab } from "@/providers/spill-provider";
 import { QuickComposer } from "./quick-composer";
 import styles from "./feed-view.module.css";
@@ -17,11 +19,11 @@ const tabs: Array<{ id: FeedTab; label: string }> = [
 const followingAuthors = new Set(["midnightlibrary", "northstar", "sunnysideup"]);
 
 export function FeedView() {
-  const { activeTab, posts, setActiveTab, storageReady } = useSpill();
-  const [query, setQuery] = useState("");
+  const { viewer, activeTab, posts, setActiveTab, storageReady, search: query, setSearch: setQuery, storageError } = useSpill();
   const deferredQuery = useDeferredValue(query.trim().toLocaleLowerCase());
 
   const visiblePosts = useMemo(() => {
+    if (viewer) return posts;
     const tabPosts = activeTab === "following"
       ? posts.filter((post) => followingAuthors.has(post.author))
       : posts;
@@ -33,7 +35,7 @@ export function FeedView() {
     return tabPosts.filter((post) =>
       `${post.author} ${post.topic} ${post.content}`.toLocaleLowerCase().includes(deferredQuery),
     );
-  }, [activeTab, deferredQuery, posts]);
+  }, [activeTab, deferredQuery, posts, viewer]);
 
   return (
     <section className={styles.feed} aria-labelledby="feed-title">
@@ -51,14 +53,15 @@ export function FeedView() {
         </label>
       </div>
 
-      <div className={styles.tabs} role="tablist" aria-label="Feed filters">
-        {tabs.map((tab) => (
+      <div className={styles.tabs} role="tablist" aria-label="Feed filters" onKeyDown={navigateTabs}>
+        {tabs.filter((tab) => !viewer || tab.id !== "for-you").map((tab) => (
           <button
             id={`feed-tab-${tab.id}`}
             type="button"
             role="tab"
             key={tab.id}
             aria-selected={activeTab === tab.id}
+            tabIndex={activeTab === tab.id ? 0 : -1}
             aria-controls="feed-posts"
             className={activeTab === tab.id ? styles.activeTab : ""}
             onClick={() => setActiveTab(tab.id)}
@@ -84,11 +87,14 @@ export function FeedView() {
               </div>
             ))}
           </div>
+        ) : storageError ? (
+          <EmptyState title="Couldn’t load the feed." description={storageError} />
         ) : visiblePosts.length > 0 ? (
           visiblePosts.map((post) => <PostCard post={post} key={post.id} />)
         ) : (
           <EmptyState title="Nothing spilled here yet." description="Try another search or feed." />
         )}
+        <LoadMore list="posts">Load more spills</LoadMore>
       </div>
     </section>
   );

@@ -65,6 +65,8 @@
 
 .switchOn { background: var(--violet); }
 .switchOn span { transform: translateX(19px); }
+.row input:focus-visible + .switch { outline: 2px solid var(--violet); outline-offset: 3px; }
+.restore { min-height: 44px; padding: 8px 12px; color: var(--violet); border: 1px solid var(--line); border-radius: 8px; }
 .linkLabel { display: inline-flex; align-items: center; gap: 9px; }
 .value { margin-left: auto; color: var(--ink-soft); font-size: 0.76rem; }
 .signOut { color: var(--danger); }
@@ -92,4 +94,15 @@
   .row,
   .linkRow { padding-left: 6px; }
   .toast { bottom: 88px; }
+}
+.wordInput {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
 }

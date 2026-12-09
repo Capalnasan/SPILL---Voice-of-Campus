@@ -130,3 +130,10 @@ span.severity.low { background: var(--success); }
   .detail { padding: 20px 16px; }
   .actions { grid-template-columns: 1fr; }
 }
+.deskLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+}

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import { SpillBrand } from "@/components/brand/SpillBrand";
 import styles from "./auth.module.css";
 
-export default function AuthLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function AuthLayout({ children }: Readonly<{ children: ReactNode }>) {
+  await connection();
   return (
     <div className={styles.page}>
       <header className={styles.header}>

@@ -60,6 +60,18 @@ const sections: PolicySection[] = [
     ),
   },
   {
+    id: "publication-check",
+    title: "Checking public drafts",
+    content: (
+      <p>
+        When you submit content for the public feed, Spill sends the draft text and any attached photo
+        to a moderation model running on the Spill server for a publication check. The model receives
+        the draft without your account email or session credentials. Private Campus issues use a
+        separate human review process.
+      </p>
+    ),
+  },
+  {
     id: "your-choices",
     title: "Your choices",
     content: (

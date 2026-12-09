@@ -65,7 +65,10 @@ describe("Phase 1 frontend interactions", () => {
     expect(screen.getByRole("button", { name: /Unlike\. 88 likes/ })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /More options/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Report spill" }));
-    expect(screen.getByRole("status").textContent).toMatch(/Report received/);
+    const report = within(screen.getByRole("dialog", { name: "Report spill" }));
+    fireEvent.change(report.getByLabelText("Reason"), { target: { value: "Spam" } });
+    fireEvent.click(report.getByRole("button", { name: "Save report" }));
+    expect(screen.getByRole("status").textContent).toMatch(/Report saved on this device/);
   });
 
   it("moves moderation reports through the queue", () => {

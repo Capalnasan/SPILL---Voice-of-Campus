@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { EyeOff, Settings, Sparkles } from "lucide-react";
 import { PostCard } from "@/components/app/post-card";
+import { navigateTabs } from "@/components/ui/tab-navigation";
 import { useSpill } from "@/providers/spill-provider";
 import { ProfileEditor } from "./profile-editor";
 import styles from "./profile-view.module.css";
@@ -11,13 +12,13 @@ import styles from "./profile-view.module.css";
 type ProfileTab = "spills" | "replies" | "media";
 
 export function ProfileView() {
-  const { posts, replies, profile, storageReady, openComposer } = useSpill();
+  const { viewer, posts, replies, profile, storageReady, openComposer } = useSpill();
   const [activeTab, setActiveTab] = useState<ProfileTab>("spills");
   const [editing, setEditing] = useState(false);
-  const myPosts = posts.filter((post) => !post.anonymous && (post.author === "sunflower" || post.id.startsWith("local-")));
+  const myPosts = posts.filter((post) => !post.anonymous && (post.ownedByViewer ?? (post.author === "sunflower" || post.id.startsWith("local-"))));
   const mediaPosts = myPosts.filter((post) => post.image);
   const publicPosts = new Map(posts.filter((post) => !post.anonymous).map((post) => [post.id, post]));
-  const myReplies = replies.filter((reply) => reply.author === "sunflower" && !reply.deleted && publicPosts.has(reply.postId))
+  const myReplies = replies.filter((reply) => (reply.ownedByViewer ?? (reply.author === "sunflower")) && !reply.deleted && publicPosts.has(reply.postId))
     .sort((a, b) => b.createdAt - a.createdAt);
   const visiblePosts = activeTab === "media" ? mediaPosts : myPosts;
 
@@ -35,15 +36,14 @@ export function ProfileView() {
         <div className={styles.nameRow}>
           <div>
             <h1 className="display-type">{profile.displayName}</h1>
-            <p>@sunflower · joined this semester</p>
+            <p>{viewer ? `@${viewer.name}` : "@sunflower · joined this semester"}</p>
           </div>
           <button type="button" disabled={!storageReady} onClick={() => setEditing(true)}>Edit profile</button>
         </div>
         <p className={styles.bio}>{profile.bio || "A little room for your story."}</p>
         <div className={styles.stats}>
           <span><strong>{myPosts.length}</strong> spills</span>
-          <span><strong>286</strong> followers</span>
-          <span><strong>194</strong> following</span>
+          {!viewer ? <><span><strong>286</strong> followers</span><span><strong>194</strong> following</span></> : null}
         </div>
         <div className={styles.privacyNote}>
           <EyeOff size={16} aria-hidden="true" />
@@ -51,8 +51,8 @@ export function ProfileView() {
         </div>
       </section>
 
-      <div className={styles.tabs} role="tablist" aria-label="Profile content">
-        {(["spills", "replies", "media"] as ProfileTab[]).map((tab) => (
+      <div className={styles.tabs} role="tablist" aria-label="Profile content" onKeyDown={navigateTabs}>
+        {(["spills", "replies", "media"] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -60,6 +60,7 @@ export function ProfileView() {
             id={`profile-tab-${tab}`}
             aria-controls="profile-content"
             aria-selected={activeTab === tab}
+            tabIndex={activeTab === tab ? 0 : -1}
             className={activeTab === tab ? styles.active : ""}
             onClick={() => setActiveTab(tab)}
           >

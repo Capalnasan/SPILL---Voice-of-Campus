@@ -84,6 +84,44 @@ test("moderation desk fits the laptop viewport", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("a keyboard report reaches the local moderation queue and keeps its review after reload", async ({ page }) => {
+  await page.goto("/feed");
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  const trigger = page.getByRole("button", { name: /More options for midnightlibrary/ });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Report spill" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Hide spill" })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Report spill" });
+  await dialog.getByLabel("Reason").selectOption("Other");
+  await dialog.getByRole("button", { name: "Save report" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByText("Report saved on this device for preview.")).toBeVisible();
+
+  await page.goto("/admin");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Other" })).toBeVisible();
+  await page.getByRole("button", { name: "Resolve report" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Other.*Saved locally/ })).toHaveCount(0);
+});
+
+test("a mute lasts through reload and can be undone from settings", async ({ page }) => {
+  await page.goto("/feed");
+  const trigger = page.getByRole("button", { name: /More options for midnightlibrary/ });
+  await trigger.click();
+  await page.getByRole("menuitem", { name: "Mute @midnightlibrary" }).click();
+  await expect(trigger).toHaveCount(0);
+  await page.goto("/settings");
+  await page.reload();
+  await page.getByRole("button", { name: "Unmute @midnightlibrary" }).click();
+  await page.goto("/feed");
+  await expect(trigger).toBeVisible();
+});
+
 test("replies belong to their conversation and keep their thread and reactions", async ({ page }) => {
   await page.goto("/post/midnight-library");
   await expect(page.getByRole("heading", { name: "Replies" })).toBeVisible();
@@ -141,6 +179,12 @@ test("missing and deleted spills do not display an unrelated conversation", asyn
   const originalSpill = page.getByRole("region", { name: "Original spill" });
   await originalSpill.getByRole("button", { name: /More options/ }).click();
   await originalSpill.getByRole("menuitem", { name: "Delete spill" }).click();
+  const confirmation = page.getByRole("dialog", { name: "Delete spill?" });
+  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("heading", { name: "Replies", exact: true })).toBeVisible();
+  await originalSpill.getByRole("button", { name: /More options/ }).click();
+  await originalSpill.getByRole("menuitem", { name: "Delete spill" }).click();
+  await confirmation.getByRole("button", { name: "Delete spill" }).click();
   await expect(page.getByRole("heading", { name: "This spill drifted away." })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "This spill drifted away." })).toBeVisible();

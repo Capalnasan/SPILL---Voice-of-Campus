@@ -1,6 +1,19 @@
 # What is next for Spill
 
-This file is the working roadmap from the frontend prototype to a production-ready MVP. The initial Phase 1 pass is complete; frontend refinements continue until the user signs off. Backend work starts only after explicit approval.
+This file is the working roadmap from the frontend prototype to a production-ready MVP. The immediate target is a working local version. Public deployment on December 9 is a separate manual step.
+
+## Local MVP and December 9 release
+
+- [x] Add local report review, reversible mute and block settings, and spill deletion confirmation to the prototype.
+- [x] Add a shared PostgreSQL feed, account sessions, profiles, preferences, photo posts, replies, reactions, bookmarks, polls, activity, follows, and a moderator report queue.
+- [x] Add account verification and recovery screens to the email integration.
+- [x] Run the local verification and recovery flows through Mailpit, and test the shared feed and moderation across accounts.
+- [x] Add reply and account reports, removal and restoration, suspension, moderation history, and password-confirmed account deletion.
+- [x] Add server-side search, paginated lists, real notification preferences, muted words, and local smoke tests in a disposable database.
+- [x] Add locally testable private campus issues, sensitive-review permissions, reporter status updates, and weekly and monthly summaries.
+- [ ] When ready to publish manually, provision the production database and verified sender, apply migrations, and configure Vercel.
+
+The release backend uses Next.js route handlers and Better Auth in the existing web project. The suggested NestJS/Prisma split below describes a possible later architecture. The implemented API lives in [docs/api-contract.md](docs/api-contract.md).
 
 ## Working agreement
 
@@ -98,10 +111,10 @@ Remaining frontend work:
 
 - [x] Connect the anonymous-by-default setting to the composer and quick composer.
 - [x] Persist activity read/unread state and derive navigation badges from it.
-- [ ] Add a report reason form with a reviewable local report record; distinguish preview behavior from server submission.
-- [ ] Make mute/block preferences reversible from settings instead of only removing posts from the feed.
-- [ ] Add confirmation before deleting an entire spill.
-- [ ] Complete frontend account-recovery screens and check all auth links.
+- [x] Add a report reason form with a reviewable local report record; distinguish preview behavior from server submission.
+- [x] Make mute/block preferences reversible from settings instead of only removing posts from the feed.
+- [x] Add confirmation before deleting an entire spill.
+- [x] Complete frontend account-recovery screens and check all auth links.
 - [ ] Run an accessibility pass for tabs, menus, dialogs, and keyboard focus in both themes.
 - [ ] Get user approval that the frontend is finished before beginning backend implementation.
 
@@ -347,12 +360,4 @@ Spill is ready for an MVP release only when all of the following are true:
 
 ## The next concrete task
 
-Continue the frontend refinements above, starting with settings/composer preferences and persistent activity state. The initial Phase 1 pass is complete, but final frontend sign-off remains pending. Do not begin backend implementation until approval is given.
-
-When backend work is approved:
-
-1. Decide whether `apps/mobile` belongs in the MVP; the current recommendation is responsive web first.
-2. Complete Phase 2 in a new `docs/api-contract.md` file.
-3. Define resources and request/response shapes for authentication, users, profiles, posts, media, polls, replies, reactions, bookmarks, follows, activity, notifications, reports, blocks, mutes, and moderation actions.
-4. Define the error envelope, cursor pagination, upload limits, roles, anonymous-post privacy rules, and authorization expectations.
-5. Review and freeze that contract before creating the Prisma schema or NestJS endpoints.
+Run the local checks in the README before handing over the web MVP. University identity-provider integration, formal institutional routing and report delivery require the pilot’s institutional setup. Production deployment is handled manually.

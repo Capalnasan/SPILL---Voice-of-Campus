@@ -9,6 +9,11 @@
   contain-intrinsic-size: 240px;
 }
 
+.card:has(.menu) {
+  z-index: 2;
+  content-visibility: visible;
+}
+
 .body {
   min-width: 0;
 }
@@ -40,16 +45,17 @@
   text-underline-offset: 3px;
 }
 
-.meta time {
+.byline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   flex-basis: 100%;
-  order: 3;
   margin-top: 3px;
   color: var(--ink-soft);
   font-size: 12px;
 }
 
-.topic,
-.anonymous {
+.topic {
   display: inline-flex;
   align-items: center;
   min-height: 26px;
@@ -58,15 +64,6 @@
   background: var(--paper-violet);
   border-radius: 999px;
   font-size: 12px;
-}
-
-.anonymous {
-  order: 4;
-  margin: -20px 0 0 38px;
-  padding: 0;
-  color: var(--ink-soft);
-  background: none;
-  font-size: 11px;
 }
 
 .more {
@@ -400,3 +397,30 @@
   }
 }
 
+.actionDialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  color: var(--ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.actionDialog::backdrop { background: rgb(17 16 25 / 58%); }
+.actionDialog h2 { margin: 0; }
+.actionDialog p { color: var(--ink-soft); }
+.actionDialog label { display: grid; gap: 6px; font-weight: 600; }
+.actionDialog select,
+.actionDialog input {
+  min-height: 44px;
+  padding: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.actionDialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.actionDialog button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.actionDialog .reportAction { color: var(--on-accent); background: var(--violet); }
+.actionDialog .confirmDelete { color: #fff; background: #ad2431; }

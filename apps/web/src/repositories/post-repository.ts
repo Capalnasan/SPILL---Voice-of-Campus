@@ -5,7 +5,8 @@ const STORAGE_KEY = "spill.feed.v2";
 const LEGACY_STORAGE_KEY = "spill.feed.v1";
 
 export type RepositoryResult = { ok: true } | { ok: false; message: string };
-export type LocalFeedState = { posts: Post[]; replies: ConversationReply[]; profile: LocalProfile };
+export type AccountFilters = { blocked: string[]; muted: string[] };
+export type LocalFeedState = { posts: Post[]; replies: ConversationReply[]; profile: LocalProfile; filters: AccountFilters };
 
 export interface PostRepository {
   initial(): LocalFeedState;
@@ -78,10 +79,17 @@ function isReply(value: unknown): value is ConversationReply {
     && ["violet", "pink", "lime", "coral", "blue"].includes(String(value.avatarTone));
 }
 
-function normalize(posts: Post[], replies: ConversationReply[], profile: LocalProfile): LocalFeedState {
+function readHandles(value: unknown): string[] {
+  return Array.isArray(value) ? Array.from(new Set(value.filter((item): item is string => typeof item === "string" && Boolean(item)))) : [];
+}
+
+function normalize(posts: Post[], replies: ConversationReply[], profile: LocalProfile, rawFilters?: unknown): LocalFeedState {
   const postIds = new Set(posts.map((post) => post.id));
   const validReplies = replies.filter((reply) => postIds.has(reply.postId));
-  return { posts: withReplyCounts(posts, validReplies), replies: validReplies, profile };
+  const filters = isRecord(rawFilters) ? rawFilters : {};
+  return { posts: withReplyCounts(posts, validReplies), replies: validReplies, profile, filters: {
+    blocked: readHandles(filters.blocked), muted: readHandles(filters.muted),
+  } };
 }
 
 export const localPostRepository: PostRepository = {
@@ -105,7 +113,7 @@ export const localPostRepository: PostRepository = {
           && parsed.profile.displayName.trim().length > 0 && typeof parsed.profile.bio === "string"
           ? { displayName: parsed.profile.displayName.slice(0, 40), bio: parsed.profile.bio.slice(0, 160) }
           : { ...defaultProfile };
-        return normalize(parsed.posts, parsed.replies, profile);
+        return normalize(parsed.posts, parsed.replies, profile, parsed.filters);
       }
       const legacyValue = window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!legacyValue) return null;

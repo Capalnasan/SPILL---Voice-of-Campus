@@ -11,6 +11,8 @@ export type Post = {
   liked: boolean;
   saved: boolean;
   anonymous?: boolean;
+  ownedByViewer?: boolean;
+  followingAuthor?: boolean;
   image?: string;
   contentNote?: string;
   poll?: {
@@ -39,6 +41,8 @@ export type ConversationReply = Reply & {
   createdAt: number;
   liked: boolean;
   deleted?: boolean;
+  hiddenByBlock?: boolean;
+  ownedByViewer?: boolean;
 };
 
 export type LocalProfile = {

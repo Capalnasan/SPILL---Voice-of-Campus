@@ -4,13 +4,16 @@ import {
   createContext,
   useCallback,
   useContext,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { localPostRepository } from "@/repositories/post-repository";
+import { localPostRepository, type AccountFilters } from "@/repositories/post-repository";
+import { usePathname } from "next/navigation";
+import { changeCommunity, CommunityError, type PublicationResult } from "@/lib/community-client";
 import {
   defaultPreferences,
   localActivityRepository,
@@ -20,6 +23,14 @@ import {
 import type { ActivityItem, ConversationReply, LocalProfile, Post, SpillPreferences } from "@/types/models";
 
 export type FeedTab = "for-you" | "fresh" | "following";
+export type CommunityList = "posts" | "replies" | "activity";
+type Cursors = Record<CommunityList, string | null>;
+type CommunityData = ReturnType<typeof localPostRepository.initial> & {
+  anonymousByDefault: boolean; reactionNotifications: boolean; replyNotifications: boolean;
+  mutedWords: string[]; activity: ActivityItem[]; cursors: Cursors;
+};
+const emptyCursors: Cursors = { posts: null, replies: null, activity: null };
+const cursorParams: Record<CommunityList, string> = { posts: "postBefore", replies: "replyAfter", activity: "activityBefore" };
 
 export type AddPostInput = {
   content: string;
@@ -30,10 +41,12 @@ export type AddPostInput = {
 };
 
 type SpillContextValue = {
+  viewer?: { name: string; email: string; moderator?: boolean };
   posts: Post[];
   replies: ConversationReply[];
   profile: LocalProfile;
   preferences: SpillPreferences;
+  accountFilters: AccountFilters;
   activity: ActivityItem[];
   unreadActivityCount: number;
   storageError: string;
@@ -41,22 +54,32 @@ type SpillContextValue = {
   composerOpen: boolean;
   storageReady: boolean;
   notice: string;
+  search: string;
+  setSearch: (value: string) => void;
+  cursors: Cursors;
+  paging: boolean;
+  loadMore: (list: CommunityList) => Promise<void>;
+  mutedWords: string[];
+  updateMutedWord: (word: string, enabled: boolean) => Promise<boolean>;
   setActiveTab: (tab: FeedTab) => void;
   toggleLike: (postId: string) => void;
   toggleSaved: (postId: string) => void;
-  addPost: (input: AddPostInput | string) => Post;
-  updatePost: (postId: string, content: string) => void;
+  addPost: (input: AddPostInput | string) => PublicationResult | Promise<PublicationResult>;
+  updatePost: (postId: string, content: string) => PublicationResult | Promise<PublicationResult>;
   voteInPoll: (postId: string, optionIndex: number) => void;
-  addReply: (postId: string, content: string, parentId?: string) => boolean;
+  addReply: (postId: string, content: string, parentId?: string) => PublicationResult | Promise<PublicationResult>;
   toggleReplyLike: (replyId: string) => void;
   removeReply: (replyId: string) => void;
-  updateProfile: (profile: LocalProfile) => void;
+  updateProfile: (profile: LocalProfile) => boolean | Promise<boolean>;
   updatePreference: <Key extends keyof SpillPreferences>(key: Key, value: SpillPreferences[Key]) => void;
   markActivityRead: (activityId: string) => void;
   markAllActivityRead: () => void;
-  removePost: (postId: string) => void;
+  removePost: (postId: string) => void | Promise<boolean>;
+  hidePost: (postId: string) => void;
+  followAuthor: (author: string, enabled: boolean) => void;
   blockAuthor: (author: string) => void;
   muteAuthor: (author: string) => void;
+  restoreAuthor: (filter: keyof AccountFilters, author: string) => void;
   openComposer: () => void;
   closeComposer: () => void;
   showNotice: (message: string) => void;
@@ -64,20 +87,53 @@ type SpillContextValue = {
 
 const SpillContext = createContext<SpillContextValue | null>(null);
 
-export function SpillProvider({ children }: { children: ReactNode }) {
-  const [feedState, setFeedState] = useState(localPostRepository.initial);
-  const { posts, replies, profile } = feedState;
+export function SpillProvider({ children, viewer }: { children: ReactNode; viewer?: SpillContextValue["viewer"] }) {
+  const pathname = usePathname();
+  const postIdFromPath = pathname?.startsWith("/post/") ? pathname.slice(6) : null;
+  const isProfile = pathname === "/profile";
+  const live = Boolean(viewer);
+  const [feedState, setFeedState] = useState(() => viewer ? {
+    posts: [], replies: [], profile: { displayName: viewer.name, bio: "" }, filters: { blocked: [], muted: [] },
+  } : localPostRepository.initial());
+  const { posts: storedPosts, replies: storedReplies, profile, filters: accountFilters } = feedState;
+  const posts = useMemo(() => {
+    const hidden = new Set([...accountFilters.blocked, ...accountFilters.muted]);
+    if (!hidden.size) return storedPosts;
+    const blocked = new Set(accountFilters.blocked);
+    const hiddenCounts = new Map<string, number>();
+    for (const reply of storedReplies) {
+      if (!reply.deleted && blocked.has(reply.author)) hiddenCounts.set(reply.postId, (hiddenCounts.get(reply.postId) ?? 0) + 1);
+    }
+    return storedPosts.filter((post) => post.anonymous || !hidden.has(post.author)).map((post) => {
+      const count = hiddenCounts.get(post.id);
+      return count ? { ...post, replies: Math.max(0, post.replies - count) } : post;
+    });
+  }, [accountFilters, storedPosts, storedReplies]);
+  const replies = useMemo(() => {
+    const blocked = new Set(accountFilters.blocked);
+    return blocked.size ? storedReplies.map((reply) => blocked.has(reply.author)
+      ? { ...reply, author: "", hiddenByBlock: true, content: "", likes: 0, liked: false }
+      : reply) : storedReplies;
+  }, [accountFilters.blocked, storedReplies]);
   const [storageError, setStorageError] = useState("");
   const [preferences, setPreferences] = useState<SpillPreferences>(defaultPreferences);
-  const [activity, setActivity] = useState<ActivityItem[]>(seedActivity);
+  const [activity, setActivity] = useState<ActivityItem[]>(() => live ? [] : seedActivity);
   const noticeTimer = useRef<number | null>(null);
   const setPosts = useCallback((update: (posts: Post[]) => Post[]) => {
     setFeedState((current) => ({ ...current, posts: update(current.posts) }));
   }, []);
-  const [activeTab, setActiveTab] = useState<FeedTab>("for-you");
+  const [activeTab, setActiveTab] = useState<FeedTab>(() => live ? "fresh" : "for-you");
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search.trim());
+  const [cursors, setCursors] = useState<Cursors>(emptyCursors);
+  const [mutedWords, setMutedWords] = useState<string[]>([]);
+  const [paging, setPaging] = useState(false);
+  const pagingLock = useRef(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
   const [notice, setNotice] = useState("");
+  const fetchId = useRef(0);
+  const activeEndpoint = useRef("");
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -85,11 +141,110 @@ export function SpillProvider({ children }: { children: ReactNode }) {
     noticeTimer.current = window.setTimeout(() => setNotice(""), 2400);
   }, []);
 
+  const refreshCommunity = useCallback(async (endpoint: string, signal?: AbortSignal) => {
+    const id = ++fetchId.current;
+    try {
+      const response = await fetch(endpoint, { signal, cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 401 ? "Log in again to continue." : "Spill data could not be loaded.");
+      const { anonymousByDefault, reactionNotifications, replyNotifications, mutedWords: words,
+        activity: latestActivity, cursors: nextCursors, ...data }: CommunityData = await response.json();
+      if (id !== fetchId.current || activeEndpoint.current !== endpoint || signal?.aborted) return;
+      setFeedState(data);
+      setPreferences((current) => ({ ...current, anonymousByDefault, reactionNotifications, replyNotifications }));
+      setMutedWords(words);
+      setActivity(latestActivity);
+      setCursors(nextCursors);
+      setStorageError("");
+    } catch (error) {
+      if (id !== fetchId.current || activeEndpoint.current !== endpoint || signal?.aborted) return;
+      setStorageError(error instanceof Error ? error.message : "Spill data could not be loaded.");
+    } finally {
+      if (id === fetchId.current && activeEndpoint.current === endpoint && !signal?.aborted) setStorageReady(true);
+    }
+  }, []);
+
+  const loadMore = useCallback(async (list: CommunityList) => {
+    const cursor = cursors[list];
+    const endpoint = activeEndpoint.current;
+    if (!cursor || !endpoint || pagingLock.current) return;
+    const version = fetchId.current;
+    const url = new URL(endpoint, window.location.origin);
+    url.searchParams.set(cursorParams[list], cursor);
+    pagingLock.current = true;
+    setPaging(true);
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error("Couldn’t load more. Try again.");
+      const data: CommunityData = await response.json();
+      if (fetchId.current !== version || activeEndpoint.current !== endpoint) return;
+      if (list === "activity") setActivity((current) => [...current, ...data.activity.filter((item) => !current.some(({ id }) => id === item.id))]);
+      else if (list === "posts") setFeedState((current) => ({ ...current, posts: [...current.posts, ...data.posts.filter((item) => !current.posts.some(({ id }) => id === item.id))] }));
+      else setFeedState((current) => ({ ...current, replies: [...current.replies, ...data.replies.filter((item) => !current.replies.some(({ id }) => id === item.id))] }));
+      setCursors((current) => ({ ...current, [list]: data.cursors[list] }));
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : "Couldn’t load more. Try again.");
+    } finally {
+      pagingLock.current = false;
+      setPaging(false);
+    }
+  }, [cursors, showNotice]);
+
+  const saveLiveChange = useCallback(async (body: Record<string, unknown>, success?: string) => {
+    try {
+      await changeCommunity(body);
+      await refreshCommunity(activeEndpoint.current);
+      if (success) showNotice(success);
+      return true;
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : "This change could not be saved.");
+      return false;
+    }
+  }, [refreshCommunity, showNotice]);
+
+  const savePublication = useCallback(async (body: Record<string, unknown>, success?: string): Promise<PublicationResult> => {
+    try {
+      await changeCommunity(body);
+      await refreshCommunity(activeEndpoint.current);
+      if (success) showNotice(success);
+      return { ok: true };
+    } catch (error) {
+      return error instanceof CommunityError
+        ? { ok: false, message: error.message, decision: error.decision, suggestedRewrite: error.suggestedRewrite }
+        : { ok: false, message: "The draft could not be published. Try again." };
+    }
+  }, [refreshCommunity, showNotice]);
+
+  const updateMutedWord = useCallback((word: string, enabled: boolean) =>
+    saveLiveChange({ action: "mutedWord", word, enabled }), [saveLiveChange]);
+
+  useEffect(() => {
+    if (!live) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams();
+    if (postIdFromPath) params.set("postId", postIdFromPath);
+    if (isProfile) params.set("profile", "1");
+    if (pathname === "/saved") params.set("scope", "saved");
+    if (pathname === "/feed" && activeTab === "following") params.set("scope", "following");
+    if ((pathname === "/feed" || pathname === "/explore") && deferredSearch) params.set("q", deferredSearch);
+    const endpoint = `/api/community?${params}`;
+    activeEndpoint.current = endpoint;
+    const frame = window.requestAnimationFrame(() => {
+      setStorageReady(false);
+      setCursors(emptyCursors);
+      void refreshCommunity(endpoint, controller.signal);
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      controller.abort();
+    };
+  }, [activeTab, deferredSearch, isProfile, live, pathname, postIdFromPath, refreshCommunity]);
+
   useEffect(() => () => {
     if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
   }, []);
 
   useEffect(() => {
+    if (live) return;
     const frame = window.requestAnimationFrame(() => {
       const savedState = localPostRepository.load();
 
@@ -100,28 +255,32 @@ export function SpillProvider({ children }: { children: ReactNode }) {
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [live]);
 
   useEffect(() => {
-    if (!storageReady) {
+    if (live || !storageReady) {
       return;
     }
 
     const result = localPostRepository.save(feedState);
     const frame = window.requestAnimationFrame(() => setStorageError(result.ok ? "" : result.message));
     return () => window.cancelAnimationFrame(frame);
-  }, [feedState, storageReady]);
+  }, [feedState, live, storageReady]);
 
   useEffect(() => {
-    if (!storageReady) return;
+    if (live || !storageReady) return;
     const preferencesResult = localPreferencesRepository.save(preferences);
     const activityResult = localActivityRepository.save(activity);
     const failed = [preferencesResult, activityResult].find((result) => !result.ok);
     const frame = window.requestAnimationFrame(() => setStorageError(failed && !failed.ok ? failed.message : ""));
     return () => window.cancelAnimationFrame(frame);
-  }, [activity, preferences, storageReady]);
+  }, [activity, live, preferences, storageReady]);
 
   const toggleLike = useCallback((postId: string) => {
+    if (live) {
+      void saveLiveChange({ action: "reaction", postId, enabled: !posts.find((post) => post.id === postId)?.liked });
+      return;
+    }
     setPosts((currentPosts) =>
       currentPosts.map((post) =>
         post.id === postId
@@ -133,18 +292,26 @@ export function SpillProvider({ children }: { children: ReactNode }) {
           : post,
       ),
     );
-  }, [setPosts]);
+  }, [live, posts, saveLiveChange, setPosts]);
 
   const toggleSaved = useCallback((postId: string) => {
+    if (live) {
+      void saveLiveChange({ action: "bookmark", postId, enabled: !posts.find((post) => post.id === postId)?.saved });
+      return;
+    }
     setPosts((currentPosts) =>
       currentPosts.map((post) =>
         post.id === postId ? { ...post, saved: !post.saved } : post,
       ),
     );
-  }, [setPosts]);
+  }, [live, posts, saveLiveChange, setPosts]);
 
-  const addPost = useCallback((input: AddPostInput | string) => {
+  const addPost = useCallback((input: AddPostInput | string): PublicationResult | Promise<PublicationResult> => {
     const nextInput = typeof input === "string" ? { content: input } : input;
+    if (live) {
+      setActiveTab("fresh");
+      return savePublication({ ...nextInput, anonymous: nextInput.anonymous ?? true, action: "createPost" }, "Your spill is live.");
+    }
     const newPost: Post = {
       id: `spill-${crypto.randomUUID()}`,
       author: nextInput.anonymous ? "anonymous" : "sunflower",
@@ -171,18 +338,24 @@ export function SpillProvider({ children }: { children: ReactNode }) {
     setPosts((currentPosts) => [newPost, ...currentPosts]);
     setActiveTab("for-you");
     showNotice("Your spill is live.");
-    return newPost;
-  }, [setPosts, showNotice]);
+    return { ok: true };
+  }, [live, savePublication, setPosts, showNotice]);
 
-  const updatePost = useCallback((postId: string, content: string) => {
+  const updatePost = useCallback((postId: string, content: string): PublicationResult | Promise<PublicationResult> => {
     const nextContent = content.trim();
-    if (!nextContent) return;
+    if (!nextContent) return { ok: false, message: "Write something before saving." };
+    if (live) return savePublication({ action: "editPost", postId, content: nextContent });
     setPosts((currentPosts) =>
       currentPosts.map((post) => (post.id === postId ? { ...post, content: nextContent } : post)),
     );
-  }, [setPosts]);
+    return { ok: true };
+  }, [live, savePublication, setPosts]);
 
   const voteInPoll = useCallback((postId: string, optionIndex: number) => {
+    if (live) {
+      void saveLiveChange({ action: "vote", postId, option: optionIndex });
+      return;
+    }
     setPosts((current) => current.map((post) => {
       const poll = post.poll;
       if (post.id !== postId || !poll || poll.selectedOption !== undefined
@@ -202,12 +375,15 @@ export function SpillProvider({ children }: { children: ReactNode }) {
       return { ...post, poll: { votes, selectedOption: optionIndex,
         options: poll.options.map((option, index) => ({ ...option, votes: counts[index], percentage: percentages[index] })) } };
     }));
-  }, [setPosts]);
+  }, [live, saveLiveChange, setPosts]);
 
-  const addReply = useCallback((postId: string, content: string, parentId?: string) => {
+  const addReply = useCallback((postId: string, content: string, parentId?: string): PublicationResult | Promise<PublicationResult> => {
     const text = content.trim();
-    const parent = parentId ? replies.find((item) => item.id === parentId && item.postId === postId && !item.deleted) : undefined;
-    if (!storageReady || !text || text.length > 280 || !posts.some((post) => post.id === postId) || (parentId && !parent)) return false;
+    const parent = parentId ? replies.find((item) => item.id === parentId && item.postId === postId && !item.deleted && !item.hiddenByBlock) : undefined;
+    if (!storageReady || !text || text.length > 280 || !posts.some((post) => post.id === postId) || (parentId && !parent)) {
+      return { ok: false, message: "This reply couldn’t be published. Check the conversation and try again." };
+    }
+    if (live) return savePublication({ action: "reply", postId, content: text, parentId }, "Reply added to the conversation.");
     const reply: ConversationReply = {
       id: `reply-${crypto.randomUUID()}`, postId, parentId, content: text,
       author: "sunflower", time: "now", likes: 0, liked: false,
@@ -219,17 +395,27 @@ export function SpillProvider({ children }: { children: ReactNode }) {
       posts: current.posts.map((post) => post.id === postId ? { ...post, replies: post.replies + 1 } : post),
     }));
     showNotice("Reply added to the conversation.");
-    return true;
-  }, [posts, replies, showNotice, storageReady]);
+    return { ok: true };
+  }, [live, posts, replies, savePublication, showNotice, storageReady]);
 
   const toggleReplyLike = useCallback((replyId: string) => {
+    if (live) {
+      const reply = replies.find((item) => item.id === replyId && !item.deleted && !item.hiddenByBlock);
+      if (reply) void saveLiveChange({ action: "replyReaction", postId: reply.postId, replyId, enabled: !reply.liked });
+      return;
+    }
     setFeedState((current) => ({ ...current,
       replies: current.replies.map((reply) => reply.id === replyId && !reply.deleted
         ? { ...reply, liked: !reply.liked, likes: Math.max(0, reply.likes + (reply.liked ? -1 : 1)) } : reply),
     }));
-  }, []);
+  }, [live, replies, saveLiveChange]);
 
   const removeReply = useCallback((replyId: string) => {
+    if (live) {
+      const reply = replies.find((item) => item.id === replyId);
+      if (reply) void saveLiveChange({ action: "deleteReply", postId: reply.postId, replyId }, "Your reply was deleted.");
+      return;
+    }
     setFeedState((current) => {
       const reply = current.replies.find((item) => item.id === replyId);
       if (!reply || reply.author !== "sunflower" || reply.deleted) return current;
@@ -241,54 +427,111 @@ export function SpillProvider({ children }: { children: ReactNode }) {
       };
     });
     showNotice("Your reply was deleted.");
-  }, [showNotice]);
+  }, [live, replies, saveLiveChange, showNotice]);
 
   const updateProfile = useCallback((next: LocalProfile) => {
-    if (!next.displayName.trim()) return;
+    if (!next.displayName.trim()) return false;
+    if (live) return saveLiveChange({ ...next, action: "profile" }, "Your profile was updated.");
     setFeedState((current) => ({ ...current,
       profile: { displayName: next.displayName.trim().slice(0, 40), bio: next.bio.trim().slice(0, 160) },
     }));
     showNotice("Your profile was updated.");
-  }, [showNotice]);
+    return true;
+  }, [live, saveLiveChange, showNotice]);
 
   const updatePreference = useCallback(<Key extends keyof SpillPreferences>(key: Key, nextValue: SpillPreferences[Key]) => {
+    if (live) {
+      if (key === "anonymousByDefault") void saveLiveChange({ action: "anonymousDefault", enabled: nextValue }, "Preference saved.");
+      if (key === "reactionNotifications" || key === "replyNotifications") void saveLiveChange({
+        action: "notificationPreference", preference: key === "reactionNotifications" ? "reactions" : "replies", enabled: nextValue,
+      }, "Preference saved.");
+      return;
+    }
     setPreferences((current) => ({ ...current, [key]: nextValue }));
     showNotice("Preference saved.");
-  }, [showNotice]);
+  }, [live, saveLiveChange, showNotice]);
 
   const markActivityRead = useCallback((activityId: string) => {
+    if (live) {
+      void saveLiveChange({ action: "readActivity", notificationId: activityId });
+      return;
+    }
     setActivity((items) => items.map((item) => item.id === activityId ? { ...item, unread: false } : item));
-  }, []);
+  }, [live, saveLiveChange]);
 
   const markAllActivityRead = useCallback(() => {
+    if (live) {
+      void saveLiveChange({ action: "readActivity" }, "All activity marked as read.");
+      return;
+    }
     setActivity((items) => items.map((item) => item.unread ? { ...item, unread: false } : item));
     showNotice("All activity marked as read.");
-  }, [showNotice]);
+  }, [live, saveLiveChange, showNotice]);
 
   const removePost = useCallback((postId: string) => {
+    if (live) return saveLiveChange({ action: "deletePost", postId }, "Your spill was deleted.");
     setFeedState((current) => ({ ...current,
       posts: current.posts.filter((post) => post.id !== postId),
       replies: current.replies.filter((reply) => reply.postId !== postId),
     }));
+  }, [live, saveLiveChange]);
+
+  const hidePost = useCallback((postId: string) => {
+    if (live) void saveLiveChange({ action: "hidePost", postId });
+    else void removePost(postId);
+  }, [live, removePost, saveLiveChange]);
+
+  const followAuthor = useCallback((author: string, enabled: boolean) => {
+    void saveLiveChange({ action: "follow", handle: author, enabled }, enabled ? `Following @${author}.` : `Unfollowed @${author}.`);
+  }, [saveLiveChange]);
+
+  const addAccountFilter = useCallback((filter: keyof AccountFilters, author: string) => {
+    setFeedState((current) => current.filters[filter].includes(author) ? current : {
+      ...current, filters: { ...current.filters, [filter]: [...current.filters[filter], author] },
+    });
   }, []);
 
   const blockAuthor = useCallback((author: string) => {
-    setPosts((currentPosts) => currentPosts.filter((post) => post.author !== author));
-  }, [setPosts]);
+    if (live) {
+      void saveLiveChange({ action: "accountFilter", kind: "blocked", handle: author, enabled: true }, `@${author} blocked.`);
+      return;
+    }
+    addAccountFilter("blocked", author);
+    showNotice(`@${author} blocked.`);
+  }, [addAccountFilter, live, saveLiveChange, showNotice]);
 
   const muteAuthor = useCallback((author: string) => {
-    setPosts((currentPosts) => currentPosts.filter((post) => post.author !== author));
-  }, [setPosts]);
+    if (live) {
+      void saveLiveChange({ action: "accountFilter", kind: "muted", handle: author, enabled: true }, `@${author} muted.`);
+      return;
+    }
+    addAccountFilter("muted", author);
+    showNotice(`@${author} muted.`);
+  }, [addAccountFilter, live, saveLiveChange, showNotice]);
+
+  const restoreAuthor = useCallback((filter: keyof AccountFilters, author: string) => {
+    const message = filter === "blocked" ? `@${author} unblocked.` : `@${author} unmuted.`;
+    if (live) {
+      void saveLiveChange({ action: "accountFilter", kind: filter, handle: author, enabled: false }, message);
+      return;
+    }
+    setFeedState((current) => ({
+      ...current, filters: { ...current.filters, [filter]: current.filters[filter].filter((item) => item !== author) },
+    }));
+    showNotice(message);
+  }, [live, saveLiveChange, showNotice]);
 
   const openComposer = useCallback(() => setComposerOpen(true), []);
   const closeComposer = useCallback(() => setComposerOpen(false), []);
 
   const value = useMemo<SpillContextValue>(
     () => ({
+      viewer,
       posts,
       replies,
       profile,
       preferences,
+      accountFilters,
       activity,
       unreadActivityCount: activity.filter((item) => item.unread).length,
       storageError,
@@ -296,6 +539,13 @@ export function SpillProvider({ children }: { children: ReactNode }) {
       composerOpen,
       storageReady,
       notice,
+      search,
+      setSearch,
+      cursors,
+      paging,
+      loadMore,
+      mutedWords,
+      updateMutedWord,
       setActiveTab,
       toggleLike,
       toggleSaved,
@@ -310,23 +560,34 @@ export function SpillProvider({ children }: { children: ReactNode }) {
       markActivityRead,
       markAllActivityRead,
       removePost,
+      hidePost,
+      followAuthor,
       blockAuthor,
       muteAuthor,
+      restoreAuthor,
       openComposer,
       closeComposer,
       showNotice,
     }),
     [
+      viewer,
       posts,
       replies,
       profile,
       preferences,
+      accountFilters,
       activity,
       storageError,
       activeTab,
       composerOpen,
       storageReady,
       notice,
+      search,
+      cursors,
+      paging,
+      loadMore,
+      mutedWords,
+      updateMutedWord,
       toggleLike,
       toggleSaved,
       addPost,
@@ -340,8 +601,11 @@ export function SpillProvider({ children }: { children: ReactNode }) {
       markActivityRead,
       markAllActivityRead,
       removePost,
+      hidePost,
+      followAuthor,
       blockAuthor,
       muteAuthor,
+      restoreAuthor,
       openComposer,
       closeComposer,
       showNotice,

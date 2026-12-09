@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { authClient } from "@/lib/auth-client";
 import styles from "./auth.module.css";
 
 type Mode = "login" | "register";
@@ -24,6 +26,8 @@ export function validate(values: FormValues, mode: Mode): FieldErrors {
     const pseudonym = values.pseudonym.trim();
     if (!pseudonym) errors.pseudonym = "Choose a pseudonym.";
     else if (pseudonym.length < 3) errors.pseudonym = "Use at least 3 characters.";
+    else if (pseudonym.length > 30) errors.pseudonym = "Use no more than 30 characters.";
+    else if (pseudonym.toLowerCase() === "anonymous") errors.pseudonym = "Choose another pseudonym.";
     else if (!/^[a-zA-Z0-9._-]+$/.test(pseudonym)) {
       errors.pseudonym = "Use letters, numbers, dots, dashes, or underscores.";
     }
@@ -42,7 +46,8 @@ export function validate(values: FormValues, mode: Mode): FieldErrors {
   return errors;
 }
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({ mode, live = false, emailEnabled = false }: { mode: Mode; live?: boolean; emailEnabled?: boolean }) {
+  const router = useRouter();
   const isRegister = mode === "register";
   const [values, setValues] = useState<FormValues>({
     pseudonym: "",
@@ -53,6 +58,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [serverError, setServerError] = useState("");
   const successHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -72,11 +79,32 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setErrors((current) => ({ ...current, [field]: fieldError }));
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = validate(values, mode);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) setSubmitted(true);
+    if (Object.keys(nextErrors).length > 0) return;
+    if (!live) {
+      setSubmitted(true);
+      return;
+    }
+    setPending(true);
+    setServerError("");
+    const credentials = { email: values.email.trim(), password: values.password };
+    try {
+      const { error } = isRegister
+        ? await authClient.signUp.email({ ...credentials, name: values.pseudonym.trim(), callbackURL: "/feed" })
+        : await authClient.signIn.email(credentials);
+      if (error?.code === "EMAIL_NOT_VERIFIED" || (!error && isRegister && emailEnabled)) setSubmitted(true);
+      else if (error?.code === "ACCOUNT_RESTRICTED") setServerError("This account is suspended.");
+      else if (error?.code === "CAMPUS_EMAIL_REQUIRED") setServerError("Use an approved campus email address.");
+      else if (error) setServerError(isRegister ? "We couldn’t create the account. Check your details or try signing in." : "We couldn’t sign you in. Check your email and password and try again.");
+      else router.replace("/feed");
+    } catch {
+      setServerError("Account services are unavailable. Try again shortly.");
+    } finally {
+      setPending(false);
+    }
   }
 
   if (submitted) {
@@ -86,17 +114,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
           <svg viewBox="0 0 24 24"><path d="m6.5 12.5 3.3 3.2 7.7-8" /></svg>
         </span>
         <h2 ref={successHeading} tabIndex={-1}>
-          {isRegister ? "You’re in." : "Welcome back."}
+          {live ? "Check your email." : isRegister ? "You’re in." : "Welcome back."}
         </h2>
         <p>
-          {isRegister
+          {live ? "Follow the verification link to open Spill." : isRegister
             ? `Your space is ready${values.pseudonym ? `, ${values.pseudonym}` : ""}. Start with a look around.`
             : "Your feed is ready. See what your people are talking about."}
         </p>
-        <Link className={styles.primaryButton} href="/feed">
+        {live ? null : <Link className={styles.primaryButton} href="/feed">
           Enter the feed
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
-        </Link>
+        </Link>}
         <button className={styles.textButton} type="button" onClick={() => setSubmitted(false)}>
           Use a different account
         </button>
@@ -132,6 +160,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               id="pseudonym"
               name="pseudonym"
               type="text"
+              maxLength={30}
               autoComplete="nickname"
               placeholder="quietcomet"
               value={values.pseudonym}
@@ -218,15 +247,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
         )}
 
-        <button className={styles.primaryButton} type="submit">
-          {isRegister ? "Create my account" : "Log in"}
+        {serverError ? <p className={styles.error} role="alert">{serverError}</p> : null}
+        <button className={styles.primaryButton} type="submit" disabled={pending}>
+          {pending ? "Please wait…" : isRegister ? "Create my account" : "Log in"}
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
         </button>
       </form>
 
-      <p className={styles.demoNote}>
+      {!isRegister && (!live || emailEnabled) ? <Link className={styles.textButton} href="/forgot-password">Forgot your password?</Link> : null}
+      {!live ? <p className={styles.demoNote}>
         Frontend preview — any valid details will take you to the demo feed.
-      </p>
+      </p> : null}
     </div>
   );
 }

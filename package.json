@@ -8,13 +8,16 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@spill/web",
+    "dev:local": "docker compose up -d --wait && node apps/web/scripts/setup-local.mjs && npm run db:migrate && npm run dev --workspace=@spill/web -- --hostname 127.0.0.1",
     "build": "npm run build --workspace=@spill/web",
     "typecheck": "npm run typecheck --workspace=@spill/web",
     "lint": "npm run lint --workspace=@spill/web",
     "test": "npm run test --workspace=@spill/web",
-    "test:e2e": "npm run test:e2e --workspace=@spill/web"
+    "test:e2e": "npm run test:e2e --workspace=@spill/web",
+    "test:live": "npm run build && node apps/web/scripts/test-live.mjs",
+    "db:migrate": "node --env-file-if-exists=apps/web/.env.local apps/web/scripts/migrate.mjs"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.13.0"
   }
 }

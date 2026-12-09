@@ -1,0 +1,18 @@
+.content { display: grid; gap: 20px; padding: 16px 24px 96px; }
+.navigation { display: flex; flex-wrap: wrap; gap: 16px; padding-inline: 24px; color: var(--violet); }
+.panel { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }
+.panel h2, .panel p, .issue h3 { margin: 0; }
+.panel p { color: var(--ink-soft); }
+.panel label { display: grid; gap: 5px; font-size: .88rem; font-weight: 650; }
+.panel input:not([type="checkbox"]), .panel select, .panel textarea {
+  width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface);
+}
+.panel button { justify-self: start; min-height: 44px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); }
+.panel button[type="submit"] { background: var(--violet); color: var(--on-accent); }
+.panel .check { display: flex; min-height: 44px; align-items: center; gap: 8px; }
+.issue { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-block: 14px; }
+.details { white-space: pre-wrap; overflow-wrap: anywhere; }
+.update { display: grid; gap: 10px; padding-top: 8px; }
+.panel table { width: 100%; border-collapse: collapse; text-align: left; font-size: .85rem; }
+.panel td, .panel th { border-bottom: 1px solid var(--line); padding: 8px 4px; }
+@media (max-width: 620px) { .content { padding-inline: 12px; } .navigation { padding-inline: 12px; } }

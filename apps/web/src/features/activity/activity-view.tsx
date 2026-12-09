@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { AtSign, Heart, MessageCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/ui/page-heading";
+import { LoadMore } from "@/components/ui/load-more";
+import { navigateTabs } from "@/components/ui/tab-navigation";
 import { useSpill } from "@/providers/spill-provider";
 import styles from "./activity-view.module.css";
 
@@ -20,7 +22,7 @@ export function ActivityView() {
   const visible = activeTab === "replies" ? activity.filter((item) => item.type === "reply") : activity;
 
   return (
-    <main>
+    <div>
       <PageHeading
         title="Activity"
         description="The replies, reactions, and moments that found their way back to you."
@@ -33,10 +35,13 @@ export function ActivityView() {
         }
       />
 
-      <div className={styles.tabs} role="tablist" aria-label="Activity filter">
+      <div className={styles.tabs} role="tablist" aria-label="Activity filter" onKeyDown={navigateTabs}>
         <button
           type="button"
           role="tab"
+          id="activity-tab-all"
+          aria-controls="recent-activity"
+          tabIndex={activeTab === "all" ? 0 : -1}
           aria-selected={activeTab === "all"}
           className={activeTab === "all" ? styles.active : ""}
           onClick={() => setActiveTab("all")}
@@ -46,6 +51,9 @@ export function ActivityView() {
         <button
           type="button"
           role="tab"
+          id="activity-tab-replies"
+          aria-controls="recent-activity"
+          tabIndex={activeTab === "replies" ? 0 : -1}
           aria-selected={activeTab === "replies"}
           className={activeTab === "replies" ? styles.active : ""}
           onClick={() => setActiveTab("replies")}
@@ -54,7 +62,7 @@ export function ActivityView() {
         </button>
       </div>
 
-      <section aria-label="Recent activity" className={styles.list}>
+      <section id="recent-activity" role="tabpanel" aria-labelledby={`activity-tab-${activeTab}`} className={styles.list}>
         {visible.map((item) => {
           const Icon = iconMap[item.type as keyof typeof iconMap];
           return (
@@ -79,11 +87,12 @@ export function ActivityView() {
         })}
       </section>
 
-      <aside className={styles.footerNote}>
+      <LoadMore list="activity">Load older activity</LoadMore>
+      {!visible.length ? <aside className={styles.footerNote}>
         <Sparkles size={19} aria-hidden="true" />
         <span>You’re all caught up. Go be part of a good conversation.</span>
-      </aside>
-    </main>
+      </aside> : null}
+    </div>
   );
 }
 

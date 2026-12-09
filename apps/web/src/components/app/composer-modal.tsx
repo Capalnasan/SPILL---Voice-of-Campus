@@ -20,18 +20,24 @@ import {
   type MouseEvent,
 } from "react";
 import { useSpill } from "@/providers/spill-provider";
+import { MAX_LIVE_IMAGE_BYTES, POST_IMAGE_TYPES } from "@/lib/media-limits";
+import { PublicationFeedback } from "@/components/ui/publication-feedback";
+import type { PublicationError } from "@/lib/community-client";
 import styles from "./composer-modal.module.css";
 
 const MAX_LENGTH = 500;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export function ComposerModal() {
-  const { addPost, closeComposer, composerOpen, preferences } = useSpill();
+  const { viewer, addPost, closeComposer, composerOpen, preferences } = useSpill();
+  const [pending, setPending] = useState(false);
+  const [publishError, setPublishError] = useState<PublicationError>();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
-  const [anonymous, setAnonymous] = useState(true);
+  const [anonymousOverride, setAnonymousOverride] = useState<boolean>();
+  const anonymous = anonymousOverride ?? preferences.anonymousByDefault;
   const [activeExtra, setActiveExtra] = useState<"photo" | "poll" | "note" | null>(null);
   const [image, setImage] = useState<string>();
   const [imageName, setImageName] = useState("");
@@ -44,18 +50,18 @@ export function ComposerModal() {
     if (!dialog) return;
 
     if (composerOpen && !dialog.open) {
-      setAnonymous(preferences.anonymousByDefault);
       dialog.showModal();
       window.requestAnimationFrame(() => textareaRef.current?.focus());
     } else if (!composerOpen && dialog.open) {
       dialog.close();
     }
-  }, [composerOpen, preferences.anonymousByDefault]);
+  }, [composerOpen]);
 
   const completePollOptions = pollOptions.map((option) => option.trim()).filter(Boolean);
   const pollValid = activeExtra !== "poll" || completePollOptions.length >= 2;
 
   function resetComposer() {
+    setPublishError(undefined);
     setContent("");
     setActiveExtra(null);
     setImage(undefined);
@@ -66,6 +72,7 @@ export function ComposerModal() {
   }
 
   function handleClose() {
+    setAnonymousOverride(undefined);
     closeComposer();
   }
 
@@ -77,8 +84,8 @@ export function ComposerModal() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/") || file.size > MAX_IMAGE_BYTES) {
-      setPhotoError("Choose a JPG, PNG, or WebP image under 4 MB.");
+    if (!POST_IMAGE_TYPES.includes(file.type) || file.size > (viewer ? MAX_LIVE_IMAGE_BYTES : MAX_IMAGE_BYTES)) {
+      setPhotoError(viewer ? "Choose a JPG, PNG, or WebP up to 512 KB." : "Choose a JPG, PNG, or WebP image under 4 MB.");
       event.target.value = "";
       return;
     }
@@ -95,7 +102,7 @@ export function ComposerModal() {
     reader.readAsDataURL(file);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedContent = content.trim();
 
@@ -105,15 +112,19 @@ export function ComposerModal() {
     }
     if (!pollValid) return;
 
-    addPost({
+    setPending(true);
+    setPublishError(undefined);
+    const saved = await addPost({
       content: trimmedContent,
       anonymous,
       image,
       contentNote: activeExtra === "note" ? contentNote : undefined,
       pollOptions: activeExtra === "poll" ? completePollOptions : undefined,
     });
+    setPending(false);
+    if (!saved.ok) { setPublishError(saved); return; }
     resetComposer();
-    closeComposer();
+    handleClose();
   }
 
   return (
@@ -166,7 +177,7 @@ export function ComposerModal() {
           type="button"
           role="switch"
           aria-checked={anonymous}
-          onClick={() => setAnonymous((current) => !current)}
+          onClick={() => setAnonymousOverride(!anonymous)}
         >
           <VenetianMask aria-hidden="true" />
           <span><strong>Post anonymously</strong><small>Your username won’t be shown.</small></span>
@@ -210,6 +221,8 @@ export function ComposerModal() {
         />
 
         {photoError ? <p className={styles.error} role="alert">{photoError}</p> : null}
+        {publishError ? <PublicationFeedback className={styles.error} error={publishError} onPrivateReview={handleClose}
+          onRewrite={(text) => { setContent(text); setPublishError(undefined); textareaRef.current?.focus(); }} /> : null}
 
         {activeExtra === "photo" && image ? (
           <section className={styles.photoPreview} aria-label="Photo attachment preview">
@@ -277,7 +290,7 @@ export function ComposerModal() {
 
         <footer className={styles.footer}>
           <button className={styles.cancel} type="button" onClick={handleClose}>Cancel</button>
-          <button className={styles.submit} type="submit" disabled={!content.trim() || !pollValid}>Post</button>
+          <button className={styles.submit} type="submit" disabled={!content.trim() || !pollValid || pending}>{pending ? "Checking…" : "Post"}</button>
         </footer>
       </form>
     </dialog>

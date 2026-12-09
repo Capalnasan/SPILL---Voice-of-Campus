@@ -6,6 +6,8 @@
 
 **Updated:** October 21, 2026
 
+This report documents the October prototype milestone. The repository README and roadmap track the current December local MVP, including the shared database, account access, and moderation.
+
 ## 1. Project overview
 
 Spill is a pseudonymous campus community platform designed to help students share honest thoughts, ask questions, celebrate small wins, and take part in safer conversations.
