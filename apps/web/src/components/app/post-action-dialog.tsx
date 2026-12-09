@@ -71,10 +71,18 @@ export function PostActionDialog({ action, post, live, target = "spill", replyId
   }
 
   return (
-    <dialog ref={dialogRef} className={styles.actionDialog} aria-label={title} onCancel={(event) => {
-      event.preventDefault();
-      onClose();
-    }}>
+    <dialog
+      ref={dialogRef}
+      className={styles.actionDialog}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!pending) onClose();
+      }}
+      onClick={(event) => {
+        if (!pending && event.target === dialogRef.current) onClose();
+      }}
+    >
       <form onSubmit={submit}>
         <h2 className="display-type" ref={headingRef} tabIndex={-1}>{title}</h2>
         <p>{isReport
@@ -90,7 +98,7 @@ export function PostActionDialog({ action, post, live, target = "spill", replyId
         ) : null}
         {error ? <p role="alert">{error}</p> : null}
         <footer>
-          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" disabled={pending} onClick={onClose}>Cancel</button>
           <button type="submit" disabled={pending} className={isReport ? styles.reportAction : styles.confirmDelete}>
             {isReport ? live ? "Send report" : "Save report" : "Delete spill"}
           </button>

@@ -46,8 +46,9 @@ function orderThread(replies: ConversationReply[], sort: ReplySort) {
 }
 
 export function PostDetailView({ postId }: { postId: string }) {
-  const { viewer, posts, replies, addReply, removeReply, toggleReplyLike, toggleSaved, showNotice, storageReady } = useSpill();
+  const { viewer, profile, posts, replies, addReply, removeReply, toggleReplyLike, toggleSaved, showNotice, storageReady } = useSpill();
   const post = posts.find((candidate) => candidate.id === postId);
+  const viewerInitial = (viewer?.name || profile.displayName || "S").trim().slice(0, 1).toUpperCase() || "S";
   const [reply, setReply] = useState("");
   const [pending, setPending] = useState(false);
   const [replyError, setReplyError] = useState<PublicationError>();
@@ -59,7 +60,7 @@ export function PostDetailView({ postId }: { postId: string }) {
   const target = replies.find((item) => item.id === targetId && item.postId === postId && !item.deleted && !item.hiddenByBlock);
   const conversation = replies.filter((item) => item.postId === postId);
   const ordered = orderThread(conversation, sort);
-  const replyCount = conversation.filter((item) => !item.deleted && !item.hiddenByBlock).length;
+  const replyCount = post?.replies ?? 0;
 
   function closeReport() {
     setReportId(undefined);
@@ -137,7 +138,7 @@ export function PostDetailView({ postId }: { postId: string }) {
           <article key={item.id} className={`${styles.reply} ${depth ? styles.nested : ""}`}
             style={{ "--reply-depth": depth } as CSSProperties} aria-label={item.hiddenByBlock ? "Hidden reply" : item.deleted ? "Deleted reply" : `Reply by ${item.author}`}>
             <span className={`${styles.avatar} ${styles[item.avatarTone]}`} aria-hidden="true">
-              {item.author.slice(0, 1).toUpperCase()}
+              {item.deleted || item.hiddenByBlock ? "·" : item.author.trim().slice(0, 1).toUpperCase() || "?"}
             </span>
             <div className={styles.replyBody}>
               <header>
@@ -198,7 +199,7 @@ export function PostDetailView({ postId }: { postId: string }) {
             </button>
           </div>
         ) : null}
-        <span className={`${styles.avatar} ${styles.lime}`} aria-hidden="true">S</span>
+        <span className={`${styles.avatar} ${styles.lime}`} aria-hidden="true">{viewerInitial}</span>
         <label>
           <span className="sr-only">Write a reply</span>
           <input ref={inputRef} value={reply} readOnly={pending} onChange={(event) => setReply(event.target.value)}

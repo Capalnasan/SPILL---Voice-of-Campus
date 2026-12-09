@@ -13,10 +13,14 @@ import styles from "./settings-view.module.css";
 export function SettingsView() {
   const { viewer, accountFilters, preferences, mutedWords, updateMutedWord, restoreAuthor, showNotice, storageReady, updatePreference } = useSpill();
   const deleteDialog = useRef<HTMLDialogElement>(null);
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [word, setWord] = useState("");
   const [savingWord, setSavingWord] = useState(false);
+  const canOpenModerationDesk = Boolean(
+    viewer?.moderator || (viewer as { revealApprover?: boolean } | undefined)?.revealApprover,
+  );
 
   async function muteWord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,19 +120,38 @@ export function SettingsView() {
             <div><h2 id="account-title">Account</h2><p>The practical stuff.</p></div>
           </div>
           <div className={styles.linkRow}><span className={styles.linkLabel}>Email</span><span className={styles.value}>{viewer?.email ?? "sunflower@spill.local"}</span></div>
-          <Link href="/community-rules" className={styles.linkRow}>Community rules <ChevronRight size={18} /></Link>
-          {viewer ? <Link href="/issues" className={styles.linkRow}>Campus issues <ChevronRight size={18} /></Link> : null}
-          {viewer?.moderator ? <Link href="/admin" className={styles.linkRow}>Moderation desk <ChevronRight size={18} /></Link> : null}
-          {viewer ? <button type="button" onClick={signOut} className={`${styles.linkRow} ${styles.signOut}`}>Log out <ChevronRight size={18} /></button>
-            : <Link href="/" className={`${styles.linkRow} ${styles.signOut}`}>Log out <ChevronRight size={18} /></Link>}
-          {viewer ? <button type="button" className={`${styles.linkRow} ${styles.signOut}`} onClick={() => {
+          <Link href="/community-rules" className={styles.linkRow}>Community rules <ChevronRight size={18} aria-hidden="true" /></Link>
+          {viewer ? <Link href="/issues" className={styles.linkRow}>Campus issues <ChevronRight size={18} aria-hidden="true" /></Link> : null}
+          {canOpenModerationDesk ? (
+            <Link href="/admin" className={styles.linkRow}>
+              {viewer?.moderator ? "Moderation desk" : "Keyholder desk"} <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          ) : null}
+          {viewer ? <button type="button" onClick={signOut} className={`${styles.linkRow} ${styles.signOut}`}>Log out <ChevronRight size={18} aria-hidden="true" /></button>
+            : <Link href="/" className={`${styles.linkRow} ${styles.signOut}`}>Log out <ChevronRight size={18} aria-hidden="true" /></Link>}
+          {viewer ? <button ref={deleteTrigger} type="button" className={`${styles.linkRow} ${styles.signOut}`} onClick={() => {
             setDeleteError("");
             deleteDialog.current?.querySelector("form")?.reset();
             deleteDialog.current?.showModal();
           }}>Delete account</button> : null}
         </section>
       </div>
-      {viewer ? <dialog ref={deleteDialog} className={dialogStyles.actionDialog} aria-labelledby="delete-account-title">
+      {viewer ? <dialog
+        ref={deleteDialog}
+        className={dialogStyles.actionDialog}
+        aria-labelledby="delete-account-title"
+        onCancel={(event) => {
+          if (deleting) event.preventDefault();
+        }}
+        onClose={() => {
+          if (!deleting) deleteTrigger.current?.focus();
+        }}
+        onClick={(event) => {
+          if (event.target === deleteDialog.current && !deleting) {
+            deleteDialog.current?.close();
+          }
+        }}
+      >
         <form onSubmit={deleteAccount}>
           <h2 id="delete-account-title" className="display-type">Delete your account?</h2>
           <p>Your profile and content will disappear, and you’ll be signed out on every device. This cannot be undone.</p>

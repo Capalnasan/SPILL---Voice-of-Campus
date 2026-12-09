@@ -1,5 +1,7 @@
 # Spill sources and assumptions
 
+> **Snapshot note:** This register documents the October 8, 2026 presentation snapshot used in the `.pptx` decks. For the current December 9, 2026 full-stack implementation status and verification stats, see [../SPILL_PROJECT_PROGRESS.md](../SPILL_PROJECT_PROGRESS.md), [../README.md](../README.md), and [../docs/architecture.md](../docs/architecture.md).
+
 Project snapshot: 8 October 2026. External sources accessed 8 October 2026.
 
 ## Evidence register

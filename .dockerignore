@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+apps/web/node_modules
+apps/web/.next
+apps/web/playwright-report
+apps/web/test-results
+apps/web/.env.local
+apps/web/.env.*.local
+.env
+.env.local
+presentations
+*.pptx
+*.ai
+*.tsbuildinfo
+coverage

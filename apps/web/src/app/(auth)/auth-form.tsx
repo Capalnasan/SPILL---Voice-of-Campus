@@ -46,9 +46,20 @@ export function validate(values: FormValues, mode: Mode): FieldErrors {
   return errors;
 }
 
-export function AuthForm({ mode, live = false, emailEnabled = false }: { mode: Mode; live?: boolean; emailEnabled?: boolean }) {
+export function AuthForm({
+  mode,
+  live = false,
+  emailEnabled = false,
+  allowedDomains,
+}: {
+  mode: Mode;
+  live?: boolean;
+  emailEnabled?: boolean;
+  allowedDomains?: string[];
+}) {
   const router = useRouter();
   const isRegister = mode === "register";
+  const showEmailHint = isRegister && Boolean(allowedDomains?.length);
   const [values, setValues] = useState<FormValues>({
     pseudonym: "",
     email: "",
@@ -143,14 +154,22 @@ export function AuthForm({ mode, live = false, emailEnabled = false }: { mode: M
         </p>
       </div>
 
-      <div className={styles.modeSwitch} aria-label="Account access">
-        <Link className={!isRegister ? styles.activeMode : undefined} href="/login">
+      <nav className={styles.modeSwitch} aria-label="Account access">
+        <Link
+          className={!isRegister ? styles.activeMode : undefined}
+          aria-current={!isRegister ? "page" : undefined}
+          href="/login"
+        >
           Log in
         </Link>
-        <Link className={isRegister ? styles.activeMode : undefined} href="/register">
+        <Link
+          className={isRegister ? styles.activeMode : undefined}
+          aria-current={isRegister ? "page" : undefined}
+          href="/register"
+        >
           Create account
         </Link>
-      </div>
+      </nav>
 
       <form className={styles.form} noValidate onSubmit={handleSubmit}>
         {isRegister && (
@@ -188,11 +207,17 @@ export function AuthForm({ mode, live = false, emailEnabled = false }: { mode: M
             placeholder="you@campus.edu"
             value={values.email}
             aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? `${mode}-email-error` : undefined}
+            aria-describedby={errors.email ? `${mode}-email-error` : showEmailHint ? `${mode}-email-hint` : undefined}
             onBlur={() => checkField("email")}
             onChange={(event) => updateField("email", event.target.value)}
           />
-          {errors.email && <p className={styles.error} id={`${mode}-email-error`}>{errors.email}</p>}
+          {errors.email ? (
+            <p className={styles.error} id={`${mode}-email-error`}>{errors.email}</p>
+          ) : showEmailHint ? (
+            <p className={styles.hint} id={`${mode}-email-hint`}>
+              Use an approved campus email ({allowedDomains!.map((d) => `@${d}`).join(", ")}).
+            </p>
+          ) : null}
         </div>
 
         <div className={styles.field}>

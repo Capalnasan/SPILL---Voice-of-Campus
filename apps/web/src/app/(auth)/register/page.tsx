@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AuthForm } from "../auth-form";
-import { hasAuthEmail, isLiveMode } from "@/server/auth";
+import { allowedEmailDomains, hasAuthEmail, isLiveMode } from "@/server/auth";
 
 export const metadata: Metadata = {
   title: "Create an account",
@@ -8,5 +8,12 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <AuthForm mode="register" live={isLiveMode()} emailEnabled={hasAuthEmail()} />;
+  return (
+    <AuthForm
+      mode="register"
+      live={isLiveMode()}
+      emailEnabled={hasAuthEmail()}
+      allowedDomains={allowedEmailDomains()}
+    />
+  );
 }

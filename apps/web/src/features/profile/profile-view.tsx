@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { EyeOff, Settings, Sparkles } from "lucide-react";
 import { PostCard } from "@/components/app/post-card";
@@ -15,6 +15,7 @@ export function ProfileView() {
   const { viewer, posts, replies, profile, storageReady, openComposer } = useSpill();
   const [activeTab, setActiveTab] = useState<ProfileTab>("spills");
   const [editing, setEditing] = useState(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
   const myPosts = posts.filter((post) => !post.anonymous && (post.ownedByViewer ?? (post.author === "sunflower" || post.id.startsWith("local-"))));
   const mediaPosts = myPosts.filter((post) => post.image);
   const publicPosts = new Map(posts.filter((post) => !post.anonymous).map((post) => [post.id, post]));
@@ -38,7 +39,7 @@ export function ProfileView() {
             <h1 className="display-type">{profile.displayName}</h1>
             <p>{viewer ? `@${viewer.name}` : "@sunflower · joined this semester"}</p>
           </div>
-          <button type="button" disabled={!storageReady} onClick={() => setEditing(true)}>Edit profile</button>
+          <button ref={editButtonRef} type="button" disabled={!storageReady} onClick={() => setEditing(true)}>Edit profile</button>
         </div>
         <p className={styles.bio}>{profile.bio || "A little room for your story."}</p>
         <div className={styles.stats}>
@@ -90,7 +91,14 @@ export function ProfileView() {
           </div>
         )}
       </section>
-      {editing ? <ProfileEditor onClose={() => setEditing(false)} /> : null}
+      {editing ? (
+        <ProfileEditor
+          onClose={() => {
+            setEditing(false);
+            window.requestAnimationFrame(() => editButtonRef.current?.focus());
+          }}
+        />
+      ) : null}
     </section>
   );
 }

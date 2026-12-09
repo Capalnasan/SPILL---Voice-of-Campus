@@ -1,29 +1,76 @@
-import { canModerate, getAuth, getSpillSession, isLiveMode, isSpillRequestOrigin, moderatorEmails } from "@/server/auth";
+import {
+  canAccessModerationDesk,
+  canApproveReveal,
+  canModerate,
+  getAuth,
+  getSpillSession,
+  isLiveMode,
+  isSpillRequestOrigin,
+  moderatorEmails,
+  revealApproverEmails,
+} from "@/server/auth";
 import { loadCommunity } from "@/server/community";
-import { listModeration, reviewReport, type ModerationAction } from "@/server/moderation";
+import { listModeration, reviewReport, type ModerationAction, type ModerationQueueStatus } from "@/server/moderation";
 import { getDatabase } from "@/server/db";
 import { processPostImage } from "@/server/post-image";
 import { reviewPublication } from "@/server/publication-review";
+import { enforceHourlyLimit } from "@/server/rate-limit";
+import { isPostCategory, type PostCategory } from "@/lib/post-topics";
 import { MAX_LIVE_IMAGE_BYTES } from "@/lib/media-limits";
 import { isReportReason } from "@/repositories/local-reports-repository";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const requestLimit = Math.ceil(MAX_LIVE_IMAGE_BYTES / 3) * 4 + 10_000;
-const moderationActions: readonly string[] = ["remove", "dismiss", "suspend", "restore"];
-const hourlyLimits = new Map([["createPost", 20], ["editPost", 40], ["reply", 80], ["report", 20], ["reportAccount", 20], ["deleteAccount", 5]]);
+const moderationActions: readonly string[] = ["remove", "dismiss", "suspend", "restore", "warn"];
+const hourlyLimits = new Map<string, number>([
+  ["createPost", 20],
+  ["editPost", 40],
+  ["reply", 80],
+  ["report", 20],
+  ["reportAccount", 20],
+  ["deleteAccount", 5],
+  ["deletePost", 40],
+  ["deleteReply", 60],
+  ["reaction", 180],
+  ["replyReaction", 180],
+  ["bookmark", 120],
+  ["vote", 60],
+  ["hidePost", 60],
+  ["follow", 60],
+  ["accountFilter", 60],
+  ["mutedWord", 60],
+  ["profile", 30],
+  ["anonymousDefault", 60],
+  ["notificationPreference", 60],
+  ["readActivity", 120],
+  ["reviewReport", 120],
+]);
 
 function error(status: number, code: string, message: string) {
   return Response.json({ error: { code, message } }, { status });
 }
 
-async function checkPublication(draft: Parameters<typeof reviewPublication>[0]) {
+async function checkPublication(
+  draft: Parameters<typeof reviewPublication>[0],
+): Promise<{ ok: true; category: PostCategory } | { ok: false; response: Response }> {
   const result = await reviewPublication(draft);
-  if (!result) return error(503, "MODERATION_UNAVAILABLE", "The publishing check is temporarily unavailable. Your draft was kept. Try again shortly.");
-  if (result.decision === "publish") return null;
-  return Response.json({ error: {
-    code: "PUBLICATION_REVIEW", message: result.message,
-    decision: result.decision, suggestedRewrite: result.suggested_rewrite,
-  } }, { status: 422 });
+  if (!result) {
+    return {
+      ok: false,
+      response: error(503, "MODERATION_UNAVAILABLE", "The publishing check is temporarily unavailable. Your draft was kept. Try again shortly."),
+    };
+  }
+  if (result.decision === "publish") {
+    return { ok: true, category: result.category ?? "community" };
+  }
+  return {
+    ok: false,
+    response: Response.json({ error: {
+      code: "PUBLICATION_REVIEW", message: result.message,
+      decision: result.decision, suggestedRewrite: result.suggested_rewrite,
+      urgency: result.urgency, category: result.category,
+    } }, { status: 422 }),
+  };
 }
 
 function validId(value: unknown): value is string {
@@ -41,10 +88,25 @@ export async function GET(request: Request) {
     if (!session) return error(401, "SIGN_IN_REQUIRED", "Log in to continue.");
     const params = new URL(request.url).searchParams;
     if (params.get("moderation") === "1") {
-      if (!canModerate(session.user)) return error(403, "FORBIDDEN", "This account cannot review reports.");
+      if (!canAccessModerationDesk(session.user)) return error(403, "FORBIDDEN", "This account cannot review reports.");
+      const rawStatus = params.get("status");
+      if (rawStatus === "reveals" && !canApproveReveal(session.user)) {
+        return error(403, "FORBIDDEN", "This account cannot review identity reveals.");
+      }
+      const status: ModerationQueueStatus =
+        rawStatus === "reveals" ? "reveals" : rawStatus === "reviewed" ? "reviewed" : "open";
       const before = params.get("before");
-      const data = await listModeration(params.get("status") === "reviewed" ? "reviewed" : "open",
-        validId(before) ? before : null, (params.get("q") ?? "").trim().slice(0, 100));
+      const data = await listModeration(
+        status,
+        validId(before) ? before : null,
+        (params.get("q") ?? "").trim().slice(0, 100),
+        {
+          id: session.user.id,
+          authorized: canApproveReveal(session.user),
+          onlyAnonymousSpills: !canModerate(session.user),
+          protectedEmails: [...moderatorEmails(), ...revealApproverEmails()],
+        },
+      );
       return Response.json(data, { headers: { "Cache-Control": "no-store" } });
     }
     const idParam = (key: string) => {
@@ -52,9 +114,11 @@ export async function GET(request: Request) {
       return validId(value) ? value : null;
     };
     const scope = params.get("scope");
+    const rawCategory = params.get("category");
     const data = await loadCommunity(session.user, {
       postId: idParam("postId"), profile: params.get("profile") === "1",
       scope: scope === "saved" || scope === "following" ? scope : "all",
+      category: isPostCategory(rawCategory) ? rawCategory : null,
       search: (params.get("q") ?? "").trim().slice(0, 100), postBefore: idParam("postBefore"),
       replyAfter: idParam("replyAfter"), activityBefore: idParam("activityBefore"),
     });
@@ -69,7 +133,7 @@ export async function POST(request: Request) {
   if (!isSpillRequestOrigin(request)) {
     return error(403, "FORBIDDEN", "This request must come from Spill.");
   }
-  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
     return error(415, "INVALID_INPUT", "Send a JSON request.");
   }
   let body: Record<string, unknown>;
@@ -93,14 +157,11 @@ export async function POST(request: Request) {
     const missing = () => error(404, "NOT_FOUND", "This item is unavailable.");
     const { action, postId } = body;
 
-    const limit = typeof action === "string" ? hourlyLimits.get(action) : undefined;
-    if (limit) {
-      const { rows } = await db.query<{ attempts: number }>(`INSERT INTO spill_write_limit (user_id, action, window_start, attempts)
-        VALUES ($1, $2, now(), 1) ON CONFLICT (user_id, action) DO UPDATE SET
-        attempts = CASE WHEN spill_write_limit.window_start <= now() - interval '1 hour' THEN 1 ELSE least(spill_write_limit.attempts + 1, $3::int + 1) END,
-        window_start = CASE WHEN spill_write_limit.window_start <= now() - interval '1 hour' THEN now() ELSE spill_write_limit.window_start END
-        RETURNING attempts`, [viewer, action, limit]);
-      if (rows[0].attempts > limit) return error(429, "RATE_LIMITED", "You’ve reached the hourly limit for this action. Try later.");
+    if (typeof action === "string") {
+      const limit = hourlyLimits.get(action);
+      if (limit && !(await enforceHourlyLimit(viewer, action, limit))) {
+        return error(429, "RATE_LIMITED", "You’ve reached the hourly limit for this action. Try later.");
+      }
     }
 
     if (action === "createPost") {
@@ -113,12 +174,12 @@ export async function POST(request: Request) {
       const image = body.image === undefined ? null : await processPostImage(body.image);
       if (body.image !== undefined && !image) return error(400, "INVALID_IMAGE", "Choose a still JPG, PNG, or WebP up to 512 KB and 10 megapixels.");
       const review = await checkPublication({ surface: "public_post", content, contentNote: note, pollOptions: options, image });
-      if (review) return review;
+      if (!review.ok) return review.response;
       await db.query(`WITH added AS (
-          INSERT INTO spill_post (author_id, content, anonymous, content_note, poll_options)
-          VALUES ($1, $2, $3, $4, $5) RETURNING id
+          INSERT INTO spill_post (author_id, content, anonymous, content_note, poll_options, category)
+          VALUES ($1, $2, $3, $4, $5, $7) RETURNING id
         ) INSERT INTO spill_post_image (post_id, bytes) SELECT id, $6 FROM added WHERE $6::bytea IS NOT NULL`,
-      [viewer, content, body.anonymous, note || null, options, image]);
+      [viewer, content, body.anonymous, note || null, options, image, review.category]);
       return new Response(null, { status: 204 });
     }
 
@@ -126,7 +187,27 @@ export async function POST(request: Request) {
       if (!canModerate(session.user)) return error(403, "FORBIDDEN", "This account cannot review reports.");
       const { reportId, decision } = body;
       if (!validId(reportId) || typeof decision !== "string" || !moderationActions.includes(decision)) return invalid();
-      const applied = await reviewReport(reportId, viewer, decision as ModerationAction, moderatorEmails());
+      if (body.note !== undefined && typeof body.note !== "string") return invalid();
+      const note = typeof body.note === "string" ? body.note.trim() : "";
+      if (decision === "warn") {
+        if (note.length < 5 || note.length > 300) {
+          return error(400, "INVALID_INPUT", "Enter a warning note between 5 and 300 characters.");
+        }
+      } else if (note.length > 300) {
+        return invalid();
+      }
+      if (body.restoreTarget !== undefined && body.restoreTarget !== "content" && body.restoreTarget !== "account") {
+        return invalid();
+      }
+      const restoreTarget = decision === "restore" ? body.restoreTarget : undefined;
+      const applied = await reviewReport(
+        reportId,
+        viewer,
+        decision as ModerationAction,
+        [...moderatorEmails(), ...revealApproverEmails()],
+        note,
+        restoreTarget,
+      );
       return applied ? new Response(null, { status: 204 }) : error(409, "REVIEW_UNAVAILABLE", "This decision is no longer available for the report.");
     }
 
@@ -136,26 +217,113 @@ export async function POST(request: Request) {
         const proof = await getAuth().api.verifyPassword({ headers: request.headers, body: { password: body.password } });
         if (!proof.status) return error(403, "WRONG_PASSWORD", "Enter your current password.");
       } catch { return error(403, "WRONG_PASSWORD", "Enter your current password."); }
-      await db.query(`WITH restricted AS (
-        INSERT INTO spill_account_status (user_id, deleted_at) VALUES ($1, now())
-        ON CONFLICT (user_id) DO UPDATE SET deleted_at = now(), suspended_by_report = NULL
-      ), revoked AS (DELETE FROM "session" WHERE "userId" = $1),
-      credentials AS (DELETE FROM "account" WHERE "userId" = $1),
-      profile AS (DELETE FROM spill_preference WHERE user_id = $1),
-      bookmarks AS (DELETE FROM spill_bookmark WHERE user_id = $1),
-      follows AS (DELETE FROM spill_follow WHERE follower_id = $1 OR author_id = $1),
-      filters AS (DELETE FROM spill_account_filter WHERE user_id = $1),
-      muted AS (DELETE FROM spill_muted_word WHERE user_id = $1),
-      issues AS (DELETE FROM spill_campus_issue WHERE reporter_id = $1),
-      notices AS (DELETE FROM spill_notification WHERE user_id = $1 OR actor_id = $1),
-      posts AS (UPDATE spill_post SET deleted_at = coalesce(deleted_at, now()), removed_by_report = NULL,
-        content = 'Deleted spill', content_note = NULL, poll_options = NULL WHERE author_id = $1 RETURNING id),
-      images AS (DELETE FROM spill_post_image WHERE post_id IN (SELECT id FROM posts)),
-      replies AS (UPDATE spill_reply SET deleted_at = coalesce(deleted_at, now()), removed_by_report = NULL,
-        content = 'Deleted reply' WHERE author_id = $1)
-      UPDATE "user" SET name = 'deleted-' || id, email = 'deleted-' || id || '@spill.invalid',
-        "emailVerified" = false, image = NULL, "updatedAt" = now() WHERE id = $1`, [viewer]);
-      return new Response(null, { status: 204 });
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const { rows: [userRow] } = await client.query<{ id: string; name: string; email: string }>(
+          `SELECT id, name, email FROM "user" WHERE id = $1 FOR UPDATE`,
+          [viewer],
+        );
+        if (!userRow) {
+          await client.query("ROLLBACK");
+          return error(401, "SIGN_IN_REQUIRED", "Log in to continue.");
+        }
+
+        const { rows: heldPostRows } = await client.query<{ id: string }>(
+          `SELECT p.id
+           FROM spill_post p
+           WHERE p.author_id = $1
+             AND (
+               EXISTS (SELECT 1 FROM spill_report r WHERE r.post_id = p.id AND r.reply_id IS NULL AND r.status = 'open')
+               OR EXISTS (SELECT 1 FROM spill_identity_reveal_request req WHERE req.post_id = p.id AND req.status IN ('pending', 'approved'))
+             )`,
+          [viewer],
+        );
+        const heldPostIds = heldPostRows.map((row) => row.id);
+
+        const { rows: heldReplyRows } = await client.query<{ id: string }>(
+          `SELECT rep.id
+           FROM spill_reply rep
+           WHERE rep.author_id = $1
+             AND EXISTS (SELECT 1 FROM spill_report r WHERE r.reply_id = rep.id AND r.status = 'open')`,
+          [viewer],
+        );
+        const heldReplyIds = heldReplyRows.map((row) => row.id);
+
+        const { rowCount: openAccountReportCount } = await client.query(
+          `SELECT 1 FROM spill_report WHERE status = 'open' AND account_id = $1 LIMIT 1`,
+          [viewer],
+        );
+
+        if (heldPostIds.length > 0 || heldReplyIds.length > 0 || (openAccountReportCount ?? 0) > 0) {
+          await client.query(
+            `INSERT INTO spill_sealed_identity (user_id, original_handle, original_email)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (user_id) DO NOTHING`,
+            [viewer, userRow.name, userRow.email],
+          );
+        }
+
+        await client.query(
+          `UPDATE spill_post
+           SET deleted_at = coalesce(deleted_at, now()),
+               removed_by_report = NULL,
+               content = CASE WHEN id = ANY($2::uuid[]) THEN content ELSE 'Deleted spill' END,
+               content_note = CASE WHEN id = ANY($2::uuid[]) THEN content_note ELSE NULL END,
+               poll_options = CASE WHEN id = ANY($2::uuid[]) THEN poll_options ELSE NULL END
+           WHERE author_id = $1`,
+          [viewer, heldPostIds],
+        );
+
+        await client.query(
+          `DELETE FROM spill_post_image
+           WHERE post_id IN (SELECT id FROM spill_post WHERE author_id = $1)
+             AND post_id <> ALL($2::uuid[])`,
+          [viewer, heldPostIds],
+        );
+
+        await client.query(
+          `UPDATE spill_reply
+           SET deleted_at = coalesce(deleted_at, now()),
+               removed_by_report = NULL,
+               content = CASE WHEN id = ANY($2::uuid[]) THEN content ELSE 'Deleted reply' END
+           WHERE author_id = $1`,
+          [viewer, heldReplyIds],
+        );
+
+        await client.query(`DELETE FROM "session" WHERE "userId" = $1`, [viewer]);
+        await client.query(`DELETE FROM "account" WHERE "userId" = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_preference WHERE user_id = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_bookmark WHERE user_id = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_follow WHERE follower_id = $1 OR author_id = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_account_filter WHERE user_id = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_muted_word WHERE user_id = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_campus_issue WHERE reporter_id = $1`, [viewer]);
+        await client.query(`DELETE FROM spill_notification WHERE user_id = $1 OR actor_id = $1`, [viewer]);
+        await client.query(
+          `INSERT INTO spill_account_status (user_id, deleted_at) VALUES ($1, now())
+           ON CONFLICT (user_id) DO UPDATE SET deleted_at = now(), suspended_by_report = NULL`,
+          [viewer],
+        );
+        await client.query(
+          `UPDATE "user"
+           SET name = 'deleted-' || id,
+               email = 'deleted-' || id || '@spill.invalid',
+               "emailVerified" = false,
+               image = NULL,
+               "updatedAt" = now()
+           WHERE id = $1`,
+          [viewer],
+        );
+
+        await client.query("COMMIT");
+        return new Response(null, { status: 204 });
+      } catch (err) {
+        await client.query("ROLLBACK");
+        throw err;
+      } finally {
+        client.release();
+      }
     }
 
     if (action === "reportAccount") {
@@ -255,9 +423,9 @@ export async function POST(request: Request) {
           LEFT JOIN spill_post_image i ON i.post_id = p.id WHERE p.id = $2 AND p.author_id = $1 AND p.deleted_at IS NULL`, [viewer, postId]);
         if (!post) return missing();
         const review = await checkPublication({ surface: "public_post", content, contentNote: post.content_note, pollOptions: post.poll_options, image: post.image });
-        if (review) return review;
-        const { rowCount } = await db.query(`UPDATE spill_post SET content = $3
-          WHERE id = $2 AND author_id = $1 AND deleted_at IS NULL`, [viewer, postId, content]);
+        if (!review.ok) return review.response;
+        const { rowCount } = await db.query(`UPDATE spill_post SET content = $3, category = $4
+          WHERE id = $2 AND author_id = $1 AND deleted_at IS NULL`, [viewer, postId, content, review.category]);
         if (!rowCount) return missing();
         break;
       }
@@ -277,7 +445,7 @@ export async function POST(request: Request) {
           WHERE p.id = $1 AND p.deleted_at IS NULL AND ($2::uuid IS NULL OR r.id IS NOT NULL)`, [postId, parent]);
         if (!replyContext) return missing();
         const review = await checkPublication({ surface: "public_reply", content, replyContext });
-        if (review) return review;
+        if (!review.ok) return review.response;
         const { rowCount } = await db.query(`
           WITH added AS (
             INSERT INTO spill_reply (author_id, post_id, content, parent_id)

@@ -15,4 +15,21 @@
 .update { display: grid; gap: 10px; padding-top: 8px; }
 .panel table { width: 100%; border-collapse: collapse; text-align: left; font-size: .85rem; }
 .panel td, .panel th { border-bottom: 1px solid var(--line); padding: 8px 4px; }
+.reportHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.reportSubtitle { font-size: .88rem; color: var(--ink-soft); }
+.reportActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.metric { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.metricLabel { font-size: .78rem; color: var(--ink-soft); }
+.metricValue { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.reportGrid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.reportBlock { display: grid; gap: 8px; align-content: start; padding-top: 8px; border-top: 1px solid var(--line); }
+.reportBlock h3 { margin: 0; font-size: .95rem; }
+.reportList { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: .88rem; }
+.reportList li { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.reportMeta { font-size: .8rem; color: var(--ink-soft); }
+.timeline { display: grid; gap: 8px; margin: 6px 0 0; padding: 8px 0 0 14px; list-style: none; border-left: 2px solid var(--line); }
+.timeline li { display: grid; gap: 3px; }
+.timelineMeta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: .82rem; color: var(--ink-soft); }
+.timelineMeta strong { color: var(--ink); }
 @media (max-width: 620px) { .content { padding-inline: 12px; } .navigation { padding-inline: 12px; } }

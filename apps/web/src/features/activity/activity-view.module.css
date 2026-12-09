@@ -82,8 +82,8 @@
 
 .reply { color: var(--violet-deep); background: var(--paper-violet); }
 .like { color: var(--coral); background: var(--coral-soft); }
-.mention { color: var(--ink); background: var(--lime); }
-.safety { color: var(--success); background: #e9f7f1; }
+.mention { color: #111019; background: var(--lime); }
+.safety { color: var(--success); background: color-mix(in srgb, var(--success) 14%, var(--surface)); }
 
 .copy > span,
 .copy small {

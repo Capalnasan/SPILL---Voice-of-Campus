@@ -24,12 +24,19 @@ const mail = "http://127.0.0.1:8025/api/v1";
 const password = "Spill-local-browser-test-2026!";
 const moderatorEmail = `moderator-${suffix}@spill.test`;
 const reviewerEmail = `reviewer-${suffix}@spill.test`;
+const keyholder3Email = `keyholder3-${suffix}@spill.test`;
+const plainModEmail = `plainmod-${suffix}@spill.test`;
 const messageIds = [];
 const env = { ...process.env, SPILL_MODE: "live", SPILL_MAILPIT: "1", DATABASE_URL: testUrl.href,
   BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: randomBytes(32).toString("base64url"),
-  SPILL_MODERATOR_EMAILS: `${moderatorEmail},${reviewerEmail}`, SPILL_SENSITIVE_REVIEWER_EMAILS: moderatorEmail, SPILL_ALLOWED_EMAIL_DOMAINS: "",
+  SPILL_MODERATOR_EMAILS: `${moderatorEmail},${reviewerEmail},${plainModEmail}`,
+  SPILL_SENSITIVE_REVIEWER_EMAILS: moderatorEmail,
+  SPILL_REVEAL_APPROVER_EMAILS: `${moderatorEmail},${reviewerEmail},${keyholder3Email}`,
+  SPILL_ALLOWED_EMAIL_DOMAINS: "",
   SPILL_OLLAMA_PORT: "11434", SPILL_OLLAMA_TEXT_MODEL: "test-text", SPILL_OLLAMA_VISION_MODEL: "test-vision" };
 delete env.VERCEL_ENV;
+delete env.RESEND_API_KEY;
+delete env.SPILL_EMAIL_FROM;
 let server;
 let browser;
 let testDatabase;
@@ -104,12 +111,17 @@ try {
   server = node(["--import", new URL("./mock-publication-provider.mjs", import.meta.url).href,
     require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3199"]);
   await until(() => fetch(`${origin}/api/auth/ok`).then((response) => response.ok).catch(() => false), "the live app");
+  const healthResponse = await fetch(`${origin}/api/health`);
+  assert.equal(healthResponse.status, 200);
+  assert.deepEqual(await healthResponse.json(), { status: "ok", mode: "live", database: "ok" });
   assert.equal((await fetch(`${origin}/api/community`)).status, 401);
   browser = await chromium.launch();
   const author = await register("author");
   const member = await register("member");
   const moderator = await register("moderator", moderatorEmail);
   const reviewer = await register("reviewer", reviewerEmail);
+  const keyholder3 = await register("keyholder3", keyholder3Email);
+  const plainMod = await register("plainmod", plainModEmail);
   testDatabase = new pg.Pool({ connectionString: testUrl.href });
 
   const blockedDraft = "The boy from room 406 is cute.";
@@ -117,7 +129,13 @@ try {
   const moderated = (content) => change(author, { action: "createPost", content, anonymous: true }, 422);
   assert.equal((await moderated(blockedDraft)).error.decision, "block");
   assert.equal((await moderated(vagueDraft)).error.decision, "rewrite");
-  assert.equal((await moderated("I need private help reporting a serious threat.")).error.decision, "private_review");
+  const privateReviewErr = (await moderated("I need private help reporting a serious threat.")).error;
+  assert.equal(privateReviewErr.decision, "private_review");
+  assert.equal(privateReviewErr.category, "safety");
+  const urgentErr = (await moderated("Urgent threat check")).error;
+  assert.equal(urgentErr.decision, "block");
+  assert.equal(urgentErr.urgency, "urgent");
+  assert.equal(urgentErr.category, "safety");
   await change(author, { action: "createPost", content: "Synthetic invalid provider response", anonymous: true }, 503);
   assert.equal((await community(author)).posts.length, 0);
   const composerPage = await author.newPage();
@@ -166,13 +184,116 @@ try {
   const reviewed = (await community(moderator, `${queueURL}&status=reviewed`)).items.find((item) => item.id === report.id);
   assert.deepEqual(reviewed.history.map(({ action }) => action), ["restore", "remove"]);
 
+  await change(author, {
+    action: "createPost",
+    content: "Temporary photo spill for bulk report check",
+    anonymous: true,
+    image: `data:image/png;base64,${photo.toString("base64")}`,
+  });
+  const tempPost = (await community(author)).posts[0];
+  assert.equal(tempPost.content, "Temporary photo spill for bulk report check");
+  await change(member, { action: "report", postId: tempPost.id, reason: "Targeted harassment" });
+  await change(reviewer, { action: "report", postId: tempPost.id, reason: "Spam" });
+  const tempReports = (await community(moderator, queueURL)).items.filter((item) => item.postId === tempPost.id);
+  assert.equal(tempReports.length, 2);
+  await change(moderator, { action: "reviewReport", reportId: tempReports[0].id, decision: "remove" });
+  assert.equal((await community(moderator, queueURL)).items.some((item) => item.postId === tempPost.id), false);
+  const resolvedTempReports = (await community(moderator, `${queueURL}&status=reviewed`)).items.filter(
+    (item) => item.postId === tempPost.id && item.status === "resolved",
+  );
+  assert.equal(resolvedTempReports.length, 2);
+  assert.equal((await moderator.request.get(`/api/media/${tempPost.id}`)).status(), 200);
+  assert.equal((await keyholder3.request.get(`/api/media/${tempPost.id}`)).status(), 200);
+  assert.equal((await member.request.get(`/api/media/${tempPost.id}`)).status(), 404);
+  assert((await community(author)).activity.some((item) => item.type === "safety" && item.actor === "Spill Safety"));
+
+  await change(member, { action: "report", postId: post.id, reason: "Targeted harassment" });
+  const anonPostReport = (await community(moderator, queueURL)).items.find((item) => item.target === "spill" && item.anonymousPost);
+  assert(anonPostReport);
+  assert.equal(anonPostReport.reveal, null);
+  const revealPost = async (context, data, status = 204) => {
+    const res = await context.request.post("/api/reveal", { headers: { origin }, data });
+    assert.equal(res.status(), status, await res.text());
+  };
+  await revealPost(member, { action: "request", reportId: anonPostReport.id, reason: "Unauthorized attempt" }, 403);
+  await revealPost(plainMod, { action: "request", reportId: anonPostReport.id, reason: "Non-keyholder moderator attempt" }, 403);
+  await revealPost(moderator, { action: "request", reportId: anonPostReport.id, reason: "Credible safety threat requiring three-key review." });
+  assert((await community(reviewer)).activity.some((item) => item.type === "safety" && item.href === "/admin?tab=reveals"));
+  assert((await community(keyholder3)).activity.some((item) => item.type === "safety" && item.href === "/admin?tab=reveals"));
+  assert.equal((await community(plainMod, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal, null);
+  const step1 = (await community(moderator, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal;
+  assert.equal(step1.status, "pending");
+  assert.equal(step1.approvalsCount, 1);
+  assert.equal(step1.revealedIdentity, null);
+  assert.equal((await plainMod.request.get("/api/community?moderation=1&status=reveals")).status(), 403);
+  const revealsQueue = await community(keyholder3, `${queueURL}&status=reveals`);
+  assert(revealsQueue.pendingRevealCount >= 1);
+  assert(revealsQueue.items.some((item) => item.id === anonPostReport.id));
+  const keyholderQueue = await community(keyholder3, queueURL);
+  assert(keyholderQueue.items.some((item) => item.id === anonPostReport.id));
+  assert(keyholderQueue.items.every((item) => item.target === "spill" && item.anonymousPost));
+  await change(keyholder3, { action: "reviewReport", reportId: anonPostReport.id, decision: "dismiss" }, 403);
+  assert.equal((await keyholder3.request.get("/api/issues?desk=1")).status(), 403);
+  await revealPost(reviewer, { action: "decide", requestId: step1.id, decision: "reject", note: "" }, 400);
+  await revealPost(reviewer, { action: "decide", requestId: step1.id, decision: "reject", note: "too short" }, 400);
+  await revealPost(moderator, { action: "decide", requestId: step1.id, decision: "approve" }, 409);
+  await revealPost(reviewer, { action: "decide", requestId: step1.id, decision: "reject", note: "Need clearer safety threat details first." });
+  const rejectedStep = (await community(moderator, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal;
+  assert.equal(rejectedStep.status, "rejected");
+  await revealPost(moderator, { action: "request", reportId: anonPostReport.id, reason: "Updated request with corroborated safety threat details." });
+  const activeStep1 = (await community(moderator, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal;
+  assert.equal(activeStep1.status, "pending");
+  assert.equal(activeStep1.approvalsCount, 1);
+  assert.equal(activeStep1.previousAttempts.length, 1);
+  assert.equal(activeStep1.previousAttempts[0].status, "rejected");
+  await revealPost(reviewer, { action: "decide", requestId: activeStep1.id, decision: "approve", note: "Keyholder 2 concurs" });
+  const step2 = (await community(reviewer, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal;
+  assert.equal(step2.status, "pending");
+  assert.equal(step2.approvalsCount, 2);
+  assert.equal(step2.revealedIdentity, null);
+  await revealPost(keyholder3, { action: "decide", requestId: activeStep1.id, decision: "approve", note: "Keyholder 3 concurs" });
+  const step3 = (await community(moderator, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal;
+  assert.equal(step3.status, "approved");
+  assert.equal(step3.approvalsCount, 3);
+  assert.equal(step3.revealedIdentity, null);
+  assert.deepEqual(step3.audit.map(({ event }) => event), ["requested", "approved", "approved", "approved", "revealed"]);
+  const viewRes = await moderator.request.post("/api/reveal", {
+    headers: { origin },
+    data: { action: "view", requestId: activeStep1.id },
+  });
+  assert.equal(viewRes.status(), 200, await viewRes.text());
+  assert.deepEqual(await viewRes.json(), {
+    revealedIdentity: { handle: `author-${suffix}`, email: `author-${suffix}@spill.test` },
+  });
+  const step4 = (await community(moderator, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal;
+  assert.deepEqual(step4.audit.map(({ event }) => event), ["requested", "approved", "approved", "approved", "revealed", "viewed"]);
+  assert.equal((await community(plainMod, queueURL)).items.find((item) => item.id === anonPostReport.id).reveal, null);
+
+  async function postAuthWithRetry(context, url, data) {
+    let response = await context.request.post(url, { headers: { origin }, data });
+    if (response.status() === 429) {
+      const seconds = Number(response.headers()["x-retry-after"] ?? response.headers()["retry-after"]) || 10;
+      await delay(Math.min(seconds + 1, 60) * 1000);
+      response = await context.request.post(url, { headers: { origin }, data });
+    }
+    return response;
+  }
+
+  await change(moderator, { action: "reviewReport", reportId: anonPostReport.id, decision: "suspend", note: "Repeated threats" });
+  assert.equal((await author.request.get("/api/community")).status(), 401);
+  const authorCredentials = { email: `author-${suffix}@spill.test`, password };
+  const authorSignIn = () => postAuthWithRetry(author, "/api/auth/sign-in/email", authorCredentials);
+  assert.equal((await authorSignIn()).status(), 403);
+  await change(moderator, { action: "reviewReport", reportId: anonPostReport.id, decision: "restore", restoreTarget: "account" });
+  assert.equal((await authorSignIn()).status(), 200);
+
   await change(author, { action: "reportAccount", handle: `member-${suffix}`, reason: "Spam" });
   const accountReport = (await community(moderator, queueURL)).items[0];
   assert.equal(accountReport.target, "account");
   await change(moderator, { action: "reviewReport", reportId: accountReport.id, decision: "suspend" });
   assert.equal((await member.request.get("/api/community")).status(), 401);
   const credentials = { email: `member-${suffix}@spill.test`, password };
-  const signIn = () => member.request.post("/api/auth/sign-in/email", { headers: { origin }, data: credentials });
+  const signIn = () => postAuthWithRetry(member, "/api/auth/sign-in/email", credentials);
   assert.equal((await signIn()).status(), 403);
   await change(moderator, { action: "reviewReport", reportId: accountReport.id, decision: "restore" });
   assert.equal((await signIn()).status(), 200);
@@ -198,6 +319,28 @@ try {
   await change(author, { action: "notificationPreference", preference: "reactions", enabled: false });
   await change(member, { action: "reaction", postId: post.id, enabled: true });
   assert(!(await community(author)).activity.some((item) => item.type === "like"));
+
+  await change(author, { action: "createPost", content: "Spill that receives a moderator warning", anonymous: true });
+  const warnPost = (await community(author)).posts[0];
+  assert.equal(warnPost.content, "Spill that receives a moderator warning");
+  await change(member, { action: "report", postId: warnPost.id, reason: "Personal information" });
+  const warnReport = (await community(moderator, queueURL)).items.find((item) => item.postId === warnPost.id);
+  assert(warnReport);
+  await change(moderator, { action: "reviewReport", reportId: warnReport.id, decision: "warn", note: "" }, 400);
+  const warningNote = "Please remove identifying campus room details.";
+  await change(moderator, { action: "reviewReport", reportId: warnReport.id, decision: "warn", note: warningNote });
+  const warnReviewed = (await community(moderator, `${queueURL}&status=reviewed`)).items.find((item) => item.id === warnReport.id);
+  assert(warnReviewed);
+  assert.equal(warnReviewed.status, "resolved");
+  assert.equal(warnReviewed.history[0].action, "warn");
+  assert.equal(warnReviewed.history[0].note, warningNote);
+  assert((await community(author)).activity.some((item) =>
+    item.type === "safety"
+    && item.actor === "Spill Safety"
+    && `${item.text} ${item.preview}`.includes("Moderator warning:")
+    && `${item.text} ${item.preview}`.includes(warningNote),
+  ));
+  await change(author, { action: "deletePost", postId: warnPost.id });
 
   const issuesPage = await author.newPage();
   await issuesPage.setViewportSize({ width: 390, height: 844 });
@@ -225,13 +368,56 @@ try {
   await expect(issuesPage.getByText("Inspection completed.")).toBeVisible();
   const summary = await (await moderator.request.get("/api/issues?summary=week")).json();
   assert.deepEqual(summary, [{ category: "Infrastructure", total: 1, resolved: 1 }]);
+  assert.equal((await author.request.post("/api/issues", {
+    headers: { origin },
+    data: { action: "submit", category: "Teaching quality", title: "Lab microphone", details: "Room B102 mic cuts out mid-lecture.", sensitive: false },
+  })).status(), 204);
+  const publicIssue = (await (await reviewer.request.get("/api/issues?desk=1")).json()).items[0];
+  assert.equal(publicIssue.title, "Lab microphone");
+  assert.equal((await reviewer.request.post("/api/issues", {
+    headers: { origin },
+    data: { action: "review", id: publicIssue.id, expected: "submitted", status: "resolved", note: "Replaced wireless receiver." },
+  })).status(), 204);
+  const weeklyReport = await (await moderator.request.get("/api/issues?report=week")).json();
+  assert.equal(weeklyReport.audience, "Quality Committee");
+  assert.equal(weeklyReport.totals.total, 2);
+  assert.equal(weeklyReport.anonymousExamples.length, 1);
+  assert.equal(weeklyReport.anonymousExamples[0].title, "Lab microphone");
+  assert(!JSON.stringify(weeklyReport).includes(`author-${suffix}`));
+  const reviewerWeekly = await (await reviewer.request.get("/api/issues?report=week")).json();
+  assert.equal(reviewerWeekly.totals.total, 1);
+  const monthlyReport = await (await moderator.request.get("/api/issues?report=month")).json();
+  assert.equal(monthlyReport.audience, "Administrative Bureau");
+  assert(monthlyReport.weeklyTrend.length >= 1);
+  assert.equal(monthlyReport.possibleImprovements[0].note, "Replaced wireless receiver.");
+  assert.equal((await member.request.get("/api/issues?report=week")).status(), 403);
+  const communityReportRes = await member.request.get("/api/issues?communityReport=week");
+  assert.equal(communityReportRes.status(), 200);
+  const communityWeekly = await communityReportRes.json();
+  assert.equal(communityWeekly.totals.total, 1);
   await change(member, { action: "deleteAccount", password: "wrong" }, 403);
   await change(member, { action: "deleteAccount", password });
   assert.equal((await member.request.get("/api/community")).status(), 401);
   assert((await conversation(author)).replies.some((item) => item.id === reply.id && item.deleted));
+  await change(author, { action: "createPost", content: "The corridor light outside room 406 is out.", anonymous: true });
+  const categorizedFeed = await community(author, "?category=infrastructure");
+  assert.equal(categorizedFeed.posts.length, 1);
+  assert.equal(categorizedFeed.posts[0].topic, "infrastructure");
+  assert(categorizedFeed.topics.some((item) => item.category === "infrastructure" && item.count >= 1));
   await change(author, { action: "createPost", content: "Limit check", anonymous: true });
   await testDatabase.query(`UPDATE spill_write_limit SET attempts = 20 WHERE action = 'createPost'`);
   await change(author, { action: "createPost", content: "Must be throttled", anonymous: true }, 429);
+  await change(author, { action: "deleteAccount", password });
+  assert.equal((await author.request.get("/api/community")).status(), 401);
+  assert.equal((await community(moderator, "?q=Old+searchable")).posts.some((item) => item.id === post.id), false);
+  const sealedViewRes = await moderator.request.post("/api/reveal", {
+    headers: { origin },
+    data: { action: "view", requestId: activeStep1.id },
+  });
+  assert.equal(sealedViewRes.status(), 200, await sealedViewRes.text());
+  assert.deepEqual(await sealedViewRes.json(), {
+    revealedIdentity: { handle: `author-${suffix}`, email: `author-${suffix}@spill.test` },
+  });
   console.log("Live verification passed for signup, anonymous visibility, moderation, account lifecycle, pagination, search, preferences, private campus issues, and write limits.");
 } finally {
   try {

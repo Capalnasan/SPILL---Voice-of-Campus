@@ -1,4 +1,16 @@
-export type Topic = "campus life" | "relationships" | "small wins" | "questions";
+export type Topic =
+  | "campus life"
+  | "relationships"
+  | "small wins"
+  | "questions"
+  | "teaching quality"
+  | "exams & grading"
+  | "administration"
+  | "infrastructure"
+  | "safety"
+  | "communication";
+
+export type LiveTopicCount = { category: string; label: Topic; count: number };
 
 export type Post = {
   id: string;

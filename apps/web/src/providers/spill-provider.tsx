@@ -20,14 +20,14 @@ import {
   localPreferencesRepository,
   seedActivity,
 } from "@/repositories/local-preferences-repository";
-import type { ActivityItem, ConversationReply, LocalProfile, Post, SpillPreferences } from "@/types/models";
+import type { ActivityItem, ConversationReply, LiveTopicCount, LocalProfile, Post, SpillPreferences } from "@/types/models";
 
 export type FeedTab = "for-you" | "fresh" | "following";
 export type CommunityList = "posts" | "replies" | "activity";
 type Cursors = Record<CommunityList, string | null>;
 type CommunityData = ReturnType<typeof localPostRepository.initial> & {
   anonymousByDefault: boolean; reactionNotifications: boolean; replyNotifications: boolean;
-  mutedWords: string[]; activity: ActivityItem[]; cursors: Cursors;
+  mutedWords: string[]; activity: ActivityItem[]; cursors: Cursors; topics?: LiveTopicCount[];
 };
 const emptyCursors: Cursors = { posts: null, replies: null, activity: null };
 const cursorParams: Record<CommunityList, string> = { posts: "postBefore", replies: "replyAfter", activity: "activityBefore" };
@@ -41,7 +41,7 @@ export type AddPostInput = {
 };
 
 type SpillContextValue = {
-  viewer?: { name: string; email: string; moderator?: boolean };
+  viewer?: { name: string; email: string; moderator?: boolean; revealApprover?: boolean };
   posts: Post[];
   replies: ConversationReply[];
   profile: LocalProfile;
@@ -56,6 +56,9 @@ type SpillContextValue = {
   notice: string;
   search: string;
   setSearch: (value: string) => void;
+  liveTopics: LiveTopicCount[];
+  topicFilter: string | null;
+  setTopicFilter: (category: string | null) => void;
   cursors: Cursors;
   paging: boolean;
   loadMore: (list: CommunityList) => Promise<void>;
@@ -89,7 +92,7 @@ const SpillContext = createContext<SpillContextValue | null>(null);
 
 export function SpillProvider({ children, viewer }: { children: ReactNode; viewer?: SpillContextValue["viewer"] }) {
   const pathname = usePathname();
-  const postIdFromPath = pathname?.startsWith("/post/") ? pathname.slice(6) : null;
+  const postIdFromPath = pathname?.startsWith("/post/") ? pathname.slice(6).split("/")[0] || null : null;
   const isProfile = pathname === "/profile";
   const live = Boolean(viewer);
   const [feedState, setFeedState] = useState(() => viewer ? {
@@ -125,6 +128,9 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
   const [activeTab, setActiveTab] = useState<FeedTab>(() => live ? "fresh" : "for-you");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search.trim());
+  const [liveTopics, setLiveTopics] = useState<LiveTopicCount[]>([]);
+  const [topicFilter, setTopicFilter] = useState<string | null>(null);
+  const activeTopicFilter = pathname === "/explore" ? topicFilter : null;
   const [cursors, setCursors] = useState<Cursors>(emptyCursors);
   const [mutedWords, setMutedWords] = useState<string[]>([]);
   const [paging, setPaging] = useState(false);
@@ -134,6 +140,7 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
   const [notice, setNotice] = useState("");
   const fetchId = useRef(0);
   const activeEndpoint = useRef("");
+  const loadedPages = useRef<Record<CommunityList, number>>({ posts: 1, replies: 1, activity: 1 });
 
   const showNotice = useCallback((message: string) => {
     setNotice(message);
@@ -141,19 +148,59 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
     noticeTimer.current = window.setTimeout(() => setNotice(""), 2400);
   }, []);
 
-  const refreshCommunity = useCallback(async (endpoint: string, signal?: AbortSignal) => {
+  const refreshCommunity = useCallback(async (endpoint: string, signal?: AbortSignal, preservePages = false) => {
     const id = ++fetchId.current;
     try {
       const response = await fetch(endpoint, { signal, cache: "no-store" });
       if (!response.ok) throw new Error(response.status === 401 ? "Log in again to continue." : "Spill data could not be loaded.");
       const { anonymousByDefault, reactionNotifications, replyNotifications, mutedWords: words,
-        activity: latestActivity, cursors: nextCursors, ...data }: CommunityData = await response.json();
+        activity: latestActivity, cursors: nextCursors, topics, ...data }: CommunityData = await response.json();
       if (id !== fetchId.current || activeEndpoint.current !== endpoint || signal?.aborted) return;
-      setFeedState(data);
+
+      const mergedCursors = { ...nextCursors };
+      let mergedActivity = latestActivity;
+      const mergedData = { ...data, posts: [...data.posts], replies: [...data.replies] };
+
+      if (preservePages) {
+        for (const list of ["posts", "replies", "activity"] as const) {
+          const targetPages = loadedPages.current[list];
+          for (let page = 1; page < targetPages; page += 1) {
+            const cursor = mergedCursors[list];
+            if (!cursor) break;
+            const url = new URL(endpoint, window.location.origin);
+            url.searchParams.set(cursorParams[list], cursor);
+            const extraResponse = await fetch(url, { signal, cache: "no-store" });
+            if (!extraResponse.ok) break;
+            const extraData: CommunityData = await extraResponse.json();
+            if (id !== fetchId.current || activeEndpoint.current !== endpoint || signal?.aborted) return;
+            if (list === "activity") {
+              mergedActivity = [
+                ...mergedActivity,
+                ...extraData.activity.filter((item) => !mergedActivity.some(({ id: itemId }) => itemId === item.id)),
+              ];
+            } else if (list === "posts") {
+              mergedData.posts = [
+                ...mergedData.posts,
+                ...extraData.posts.filter((item) => !mergedData.posts.some(({ id: itemId }) => itemId === item.id)),
+              ];
+            } else {
+              mergedData.replies = [
+                ...mergedData.replies,
+                ...extraData.replies.filter((item) => !mergedData.replies.some(({ id: itemId }) => itemId === item.id)),
+              ];
+            }
+            mergedCursors[list] = extraData.cursors[list];
+            if (mergedCursors[list] === cursor) break;
+          }
+        }
+      }
+
+      setFeedState(mergedData);
       setPreferences((current) => ({ ...current, anonymousByDefault, reactionNotifications, replyNotifications }));
       setMutedWords(words);
-      setActivity(latestActivity);
-      setCursors(nextCursors);
+      setActivity(mergedActivity);
+      setCursors(mergedCursors);
+      setLiveTopics(topics ?? []);
       setStorageError("");
     } catch (error) {
       if (id !== fetchId.current || activeEndpoint.current !== endpoint || signal?.aborted) return;
@@ -180,6 +227,7 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
       if (list === "activity") setActivity((current) => [...current, ...data.activity.filter((item) => !current.some(({ id }) => id === item.id))]);
       else if (list === "posts") setFeedState((current) => ({ ...current, posts: [...current.posts, ...data.posts.filter((item) => !current.posts.some(({ id }) => id === item.id))] }));
       else setFeedState((current) => ({ ...current, replies: [...current.replies, ...data.replies.filter((item) => !current.replies.some(({ id }) => id === item.id))] }));
+      loadedPages.current[list] += 1;
       setCursors((current) => ({ ...current, [list]: data.cursors[list] }));
     } catch (error) {
       showNotice(error instanceof Error ? error.message : "Couldn’t load more. Try again.");
@@ -189,10 +237,26 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
     }
   }, [cursors, showNotice]);
 
+  const mutateInPlace = useCallback(async (
+    body: Record<string, unknown>,
+    apply: () => void,
+    success?: string,
+  ) => {
+    try {
+      await changeCommunity(body);
+      apply();
+      if (success) showNotice(success);
+      return true;
+    } catch (error) {
+      showNotice(error instanceof Error ? error.message : "This change could not be saved.");
+      return false;
+    }
+  }, [showNotice]);
+
   const saveLiveChange = useCallback(async (body: Record<string, unknown>, success?: string) => {
     try {
       await changeCommunity(body);
-      await refreshCommunity(activeEndpoint.current);
+      await refreshCommunity(activeEndpoint.current, undefined, true);
       if (success) showNotice(success);
       return true;
     } catch (error) {
@@ -204,12 +268,19 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
   const savePublication = useCallback(async (body: Record<string, unknown>, success?: string): Promise<PublicationResult> => {
     try {
       await changeCommunity(body);
-      await refreshCommunity(activeEndpoint.current);
+      await refreshCommunity(activeEndpoint.current, undefined, true);
       if (success) showNotice(success);
       return { ok: true };
     } catch (error) {
       return error instanceof CommunityError
-        ? { ok: false, message: error.message, decision: error.decision, suggestedRewrite: error.suggestedRewrite }
+        ? {
+            ok: false,
+            message: error.message,
+            decision: error.decision,
+            suggestedRewrite: error.suggestedRewrite,
+            urgency: error.urgency,
+            category: error.category,
+          }
         : { ok: false, message: "The draft could not be published. Try again." };
     }
   }, [refreshCommunity, showNotice]);
@@ -226,9 +297,11 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
     if (pathname === "/saved") params.set("scope", "saved");
     if (pathname === "/feed" && activeTab === "following") params.set("scope", "following");
     if ((pathname === "/feed" || pathname === "/explore") && deferredSearch) params.set("q", deferredSearch);
+    if (pathname === "/explore" && activeTopicFilter) params.set("category", activeTopicFilter);
     const endpoint = `/api/community?${params}`;
     activeEndpoint.current = endpoint;
     const frame = window.requestAnimationFrame(() => {
+      loadedPages.current = { posts: 1, replies: 1, activity: 1 };
       setStorageReady(false);
       setCursors(emptyCursors);
       void refreshCommunity(endpoint, controller.signal);
@@ -237,7 +310,13 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
       window.cancelAnimationFrame(frame);
       controller.abort();
     };
-  }, [activeTab, deferredSearch, isProfile, live, pathname, postIdFromPath, refreshCommunity]);
+  }, [activeTab, activeTopicFilter, deferredSearch, isProfile, live, pathname, postIdFromPath, refreshCommunity]);
+
+  useEffect(() => {
+    if (pathname === "/explore" || topicFilter === null) return;
+    const frame = window.requestAnimationFrame(() => setTopicFilter(null));
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname, topicFilter]);
 
   useEffect(() => () => {
     if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
@@ -278,7 +357,23 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
 
   const toggleLike = useCallback((postId: string) => {
     if (live) {
-      void saveLiveChange({ action: "reaction", postId, enabled: !posts.find((post) => post.id === postId)?.liked });
+      const target = posts.find((post) => post.id === postId);
+      if (!target) return;
+      const nextLiked = !target.liked;
+      void mutateInPlace(
+        { action: "reaction", postId, enabled: nextLiked },
+        () => setPosts((currentPosts) =>
+          currentPosts.map((post) =>
+            post.id === postId
+              ? {
+                  ...post,
+                  liked: nextLiked,
+                  likes: post.liked === nextLiked ? post.likes : Math.max(0, post.likes + (nextLiked ? 1 : -1)),
+                }
+              : post,
+          ),
+        ),
+      );
       return;
     }
     setPosts((currentPosts) =>
@@ -292,11 +387,19 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
           : post,
       ),
     );
-  }, [live, posts, saveLiveChange, setPosts]);
+  }, [live, mutateInPlace, posts, setPosts]);
 
   const toggleSaved = useCallback((postId: string) => {
     if (live) {
-      void saveLiveChange({ action: "bookmark", postId, enabled: !posts.find((post) => post.id === postId)?.saved });
+      const target = posts.find((post) => post.id === postId);
+      if (!target) return;
+      const nextSaved = !target.saved;
+      void mutateInPlace(
+        { action: "bookmark", postId, enabled: nextSaved },
+        () => setPosts((currentPosts) =>
+          currentPosts.map((post) => (post.id === postId ? { ...post, saved: nextSaved } : post)),
+        ),
+      );
       return;
     }
     setPosts((currentPosts) =>
@@ -304,13 +407,19 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
         post.id === postId ? { ...post, saved: !post.saved } : post,
       ),
     );
-  }, [live, posts, saveLiveChange, setPosts]);
+  }, [live, mutateInPlace, posts, setPosts]);
 
   const addPost = useCallback((input: AddPostInput | string): PublicationResult | Promise<PublicationResult> => {
     const nextInput = typeof input === "string" ? { content: input } : input;
     if (live) {
-      setActiveTab("fresh");
-      return savePublication({ ...nextInput, anonymous: nextInput.anonymous ?? true, action: "createPost" }, "Your spill is live.");
+      return (async () => {
+        const result = await savePublication(
+          { ...nextInput, anonymous: nextInput.anonymous ?? true, action: "createPost" },
+          "Your spill is live.",
+        );
+        if (result.ok) setActiveTab("fresh");
+        return result;
+      })();
     }
     const newPost: Post = {
       id: `spill-${crypto.randomUUID()}`,
@@ -401,14 +510,30 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
   const toggleReplyLike = useCallback((replyId: string) => {
     if (live) {
       const reply = replies.find((item) => item.id === replyId && !item.deleted && !item.hiddenByBlock);
-      if (reply) void saveLiveChange({ action: "replyReaction", postId: reply.postId, replyId, enabled: !reply.liked });
+      if (!reply) return;
+      const nextLiked = !reply.liked;
+      void mutateInPlace(
+        { action: "replyReaction", postId: reply.postId, replyId, enabled: nextLiked },
+        () => setFeedState((current) => ({
+          ...current,
+          replies: current.replies.map((item) =>
+            item.id === replyId && !item.deleted
+              ? {
+                  ...item,
+                  liked: nextLiked,
+                  likes: item.liked === nextLiked ? item.likes : Math.max(0, item.likes + (nextLiked ? 1 : -1)),
+                }
+              : item,
+          ),
+        })),
+      );
       return;
     }
     setFeedState((current) => ({ ...current,
       replies: current.replies.map((reply) => reply.id === replyId && !reply.deleted
         ? { ...reply, liked: !reply.liked, likes: Math.max(0, reply.likes + (reply.liked ? -1 : 1)) } : reply),
     }));
-  }, [live, replies, saveLiveChange]);
+  }, [live, mutateInPlace, replies]);
 
   const removeReply = useCallback((replyId: string) => {
     if (live) {
@@ -431,55 +556,101 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
 
   const updateProfile = useCallback((next: LocalProfile) => {
     if (!next.displayName.trim()) return false;
-    if (live) return saveLiveChange({ ...next, action: "profile" }, "Your profile was updated.");
-    setFeedState((current) => ({ ...current,
-      profile: { displayName: next.displayName.trim().slice(0, 40), bio: next.bio.trim().slice(0, 160) },
-    }));
+    const trimmed = { displayName: next.displayName.trim().slice(0, 40), bio: next.bio.trim().slice(0, 160) };
+    if (live) {
+      return mutateInPlace(
+        { ...next, action: "profile" },
+        () => setFeedState((current) => ({ ...current, profile: trimmed })),
+        "Your profile was updated.",
+      );
+    }
+    setFeedState((current) => ({ ...current, profile: trimmed }));
     showNotice("Your profile was updated.");
     return true;
-  }, [live, saveLiveChange, showNotice]);
+  }, [live, mutateInPlace, showNotice]);
 
   const updatePreference = useCallback(<Key extends keyof SpillPreferences>(key: Key, nextValue: SpillPreferences[Key]) => {
     if (live) {
-      if (key === "anonymousByDefault") void saveLiveChange({ action: "anonymousDefault", enabled: nextValue }, "Preference saved.");
-      if (key === "reactionNotifications" || key === "replyNotifications") void saveLiveChange({
-        action: "notificationPreference", preference: key === "reactionNotifications" ? "reactions" : "replies", enabled: nextValue,
-      }, "Preference saved.");
+      if (key === "anonymousByDefault") {
+        void mutateInPlace(
+          { action: "anonymousDefault", enabled: nextValue },
+          () => setPreferences((current) => ({ ...current, [key]: nextValue })),
+          "Preference saved.",
+        );
+      }
+      if (key === "reactionNotifications" || key === "replyNotifications") {
+        void mutateInPlace(
+          {
+            action: "notificationPreference",
+            preference: key === "reactionNotifications" ? "reactions" : "replies",
+            enabled: nextValue,
+          },
+          () => setPreferences((current) => ({ ...current, [key]: nextValue })),
+          "Preference saved.",
+        );
+      }
       return;
     }
     setPreferences((current) => ({ ...current, [key]: nextValue }));
     showNotice("Preference saved.");
-  }, [live, saveLiveChange, showNotice]);
+  }, [live, mutateInPlace, showNotice]);
 
   const markActivityRead = useCallback((activityId: string) => {
     if (live) {
-      void saveLiveChange({ action: "readActivity", notificationId: activityId });
+      void mutateInPlace(
+        { action: "readActivity", notificationId: activityId },
+        () => setActivity((items) => items.map((item) => (item.id === activityId ? { ...item, unread: false } : item))),
+      );
       return;
     }
     setActivity((items) => items.map((item) => item.id === activityId ? { ...item, unread: false } : item));
-  }, [live, saveLiveChange]);
+  }, [live, mutateInPlace]);
 
   const markAllActivityRead = useCallback(() => {
     if (live) {
-      void saveLiveChange({ action: "readActivity" }, "All activity marked as read.");
+      void mutateInPlace(
+        { action: "readActivity" },
+        () => setActivity((items) => items.map((item) => (item.unread ? { ...item, unread: false } : item))),
+        "All activity marked as read.",
+      );
       return;
     }
     setActivity((items) => items.map((item) => item.unread ? { ...item, unread: false } : item));
     showNotice("All activity marked as read.");
-  }, [live, saveLiveChange, showNotice]);
+  }, [live, mutateInPlace, showNotice]);
 
   const removePost = useCallback((postId: string) => {
-    if (live) return saveLiveChange({ action: "deletePost", postId }, "Your spill was deleted.");
+    if (live) {
+      return mutateInPlace(
+        { action: "deletePost", postId },
+        () => setFeedState((current) => ({
+          ...current,
+          posts: current.posts.filter((post) => post.id !== postId),
+          replies: current.replies.filter((reply) => reply.postId !== postId),
+        })),
+        "Your spill was deleted.",
+      );
+    }
     setFeedState((current) => ({ ...current,
       posts: current.posts.filter((post) => post.id !== postId),
       replies: current.replies.filter((reply) => reply.postId !== postId),
     }));
-  }, [live, saveLiveChange]);
+  }, [live, mutateInPlace]);
 
   const hidePost = useCallback((postId: string) => {
-    if (live) void saveLiveChange({ action: "hidePost", postId });
-    else void removePost(postId);
-  }, [live, removePost, saveLiveChange]);
+    if (live) {
+      void mutateInPlace(
+        { action: "hidePost", postId },
+        () => setFeedState((current) => ({
+          ...current,
+          posts: current.posts.filter((post) => post.id !== postId),
+          replies: current.replies.filter((reply) => reply.postId !== postId),
+        })),
+      );
+      return;
+    }
+    void removePost(postId);
+  }, [live, mutateInPlace, removePost]);
 
   const followAuthor = useCallback((author: string, enabled: boolean) => {
     void saveLiveChange({ action: "follow", handle: author, enabled }, enabled ? `Following @${author}.` : `Unfollowed @${author}.`);
@@ -541,6 +712,9 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
       notice,
       search,
       setSearch,
+      liveTopics,
+      topicFilter,
+      setTopicFilter,
       cursors,
       paging,
       loadMore,
@@ -583,6 +757,8 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
       storageReady,
       notice,
       search,
+      liveTopics,
+      topicFilter,
       cursors,
       paging,
       loadMore,

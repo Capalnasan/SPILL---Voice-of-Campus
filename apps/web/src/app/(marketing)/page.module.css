@@ -531,7 +531,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: #d5f3ef;
+  background: color-mix(in srgb, var(--violet-soft, var(--violet)) 24%, var(--surface));
 }
 
 .feedPostBody small {

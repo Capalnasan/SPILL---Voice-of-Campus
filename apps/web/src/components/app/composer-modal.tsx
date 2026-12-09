@@ -3,7 +3,6 @@
 import Image from "next/image";
 import {
   BarChart3,
-  ChevronDown,
   Globe2,
   Image as ImageIcon,
   Plus,
@@ -35,10 +34,12 @@ export function ComposerModal() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [content, setContent] = useState("");
   const [anonymousOverride, setAnonymousOverride] = useState<boolean>();
   const anonymous = anonymousOverride ?? preferences.anonymousByDefault;
-  const [activeExtra, setActiveExtra] = useState<"photo" | "poll" | "note" | null>(null);
+  const [pollOpen, setPollOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const [image, setImage] = useState<string>();
   const [imageName, setImageName] = useState("");
   const [photoError, setPhotoError] = useState("");
@@ -50,25 +51,32 @@ export function ComposerModal() {
     if (!dialog) return;
 
     if (composerOpen && !dialog.open) {
+      previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
       window.requestAnimationFrame(() => textareaRef.current?.focus());
     } else if (!composerOpen && dialog.open) {
       dialog.close();
+      const previousFocus = previousFocusRef.current;
+      previousFocusRef.current = null;
+      window.requestAnimationFrame(() => previousFocus?.focus());
     }
   }, [composerOpen]);
 
   const completePollOptions = pollOptions.map((option) => option.trim()).filter(Boolean);
-  const pollValid = activeExtra !== "poll" || completePollOptions.length >= 2;
+  const duplicatePollOptions = new Set(completePollOptions.map((o) => o.toLowerCase())).size !== completePollOptions.length;
+  const pollValid = !pollOpen || (completePollOptions.length >= 2 && !duplicatePollOptions);
 
   function resetComposer() {
     setPublishError(undefined);
     setContent("");
-    setActiveExtra(null);
+    setPollOpen(false);
+    setNoteOpen(false);
     setImage(undefined);
     setImageName("");
     setPhotoError("");
     setPollOptions(["", ""]);
     setContentNote("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   function handleClose() {
@@ -96,7 +104,6 @@ export function ComposerModal() {
         setImage(reader.result);
         setImageName(file.name);
         setPhotoError("");
-        setActiveExtra("photo");
       }
     });
     reader.readAsDataURL(file);
@@ -118,8 +125,8 @@ export function ComposerModal() {
       content: trimmedContent,
       anonymous,
       image,
-      contentNote: activeExtra === "note" ? contentNote : undefined,
-      pollOptions: activeExtra === "poll" ? completePollOptions : undefined,
+      contentNote: noteOpen ? contentNote : undefined,
+      pollOptions: pollOpen ? completePollOptions : undefined,
     });
     setPending(false);
     if (!saved.ok) { setPublishError(saved); return; }
@@ -163,14 +170,13 @@ export function ComposerModal() {
             onChange={(event) => setContent(event.target.value)}
             placeholder="Say it like you mean it…"
           />
-          <output aria-live="polite">{content.length} / {MAX_LENGTH}</output>
+          <output aria-live={content.length >= MAX_LENGTH - 50 ? "polite" : "off"}>{content.length} / {MAX_LENGTH}</output>
         </div>
 
-        <button className={styles.settingRow} type="button">
+        <div className={`${styles.settingRow} ${styles.audienceRow}`}>
           <Globe2 aria-hidden="true" />
-          <span>Everyone</span>
-          <ChevronDown aria-hidden="true" />
-        </button>
+          <span><strong>Everyone on campus</strong><small>Visible in the public campus feed.</small></span>
+        </div>
 
         <button
           className={styles.settingRow}
@@ -187,26 +193,26 @@ export function ComposerModal() {
         <fieldset className={styles.extras}>
           <legend className="sr-only">Add to your spill</legend>
           <button
-            className={activeExtra === "photo" ? styles.extraActive : ""}
+            className={image ? styles.extraActive : ""}
             type="button"
-            aria-pressed={activeExtra === "photo"}
+            aria-pressed={Boolean(image)}
             onClick={() => fileInputRef.current?.click()}
           >
             <ImageIcon aria-hidden="true" /><span>Photo</span>
           </button>
           <button
-            className={activeExtra === "poll" ? styles.extraActive : ""}
+            className={pollOpen ? styles.extraActive : ""}
             type="button"
-            aria-pressed={activeExtra === "poll"}
-            onClick={() => setActiveExtra((current) => current === "poll" ? null : "poll")}
+            aria-pressed={pollOpen}
+            onClick={() => setPollOpen((current) => !current)}
           >
             <BarChart3 aria-hidden="true" /><span>Poll</span>
           </button>
           <button
-            className={activeExtra === "note" ? styles.extraActive : ""}
+            className={noteOpen ? styles.extraActive : ""}
             type="button"
-            aria-pressed={activeExtra === "note"}
-            onClick={() => setActiveExtra((current) => current === "note" ? null : "note")}
+            aria-pressed={noteOpen}
+            onClick={() => setNoteOpen((current) => !current)}
           >
             <TriangleAlert aria-hidden="true" /><span>Content note</span>
           </button>
@@ -224,7 +230,7 @@ export function ComposerModal() {
         {publishError ? <PublicationFeedback className={styles.error} error={publishError} onPrivateReview={handleClose}
           onRewrite={(text) => { setContent(text); setPublishError(undefined); textareaRef.current?.focus(); }} /> : null}
 
-        {activeExtra === "photo" && image ? (
+        {image ? (
           <section className={styles.photoPreview} aria-label="Photo attachment preview">
             <div><Image src={image} alt="Selected attachment preview" fill unoptimized sizes="560px" /></div>
             <span>{imageName}</span>
@@ -234,14 +240,13 @@ export function ComposerModal() {
               onClick={() => {
                 setImage(undefined);
                 setImageName("");
-                setActiveExtra(null);
                 if (fileInputRef.current) fileInputRef.current.value = "";
               }}
             ><X aria-hidden="true" /></button>
           </section>
         ) : null}
 
-        {activeExtra === "poll" ? (
+        {pollOpen ? (
           <fieldset className={styles.pollEditor}>
             <legend>Poll choices</legend>
             {pollOptions.map((option, index) => (
@@ -270,11 +275,15 @@ export function ComposerModal() {
                 <Plus aria-hidden="true" /> Add option
               </button>
             ) : null}
-            {!pollValid ? <p className={styles.error}>Add at least two choices.</p> : null}
+            {!pollValid ? (
+              <p className={styles.error}>
+                {completePollOptions.length < 2 ? "Add at least two choices." : "Poll choices must be different."}
+              </p>
+            ) : null}
           </fieldset>
         ) : null}
 
-        {activeExtra === "note" ? (
+        {noteOpen ? (
           <div className={styles.noteEditor}>
             <label htmlFor="content-note">Content note <span>optional</span></label>
             <input

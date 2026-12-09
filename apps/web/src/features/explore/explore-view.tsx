@@ -1,11 +1,12 @@
 "use client";
 
-import { useDeferredValue } from "react";
+import { useDeferredValue, useEffect } from "react";
 import { ArrowUpRight, Search, Sparkles, TrendingUp } from "lucide-react";
 import { PostCard } from "@/components/app/post-card";
 import { PageHeading } from "@/components/ui/page-heading";
 import { LoadMore } from "@/components/ui/load-more";
 import { trendingTopics } from "@/data/mock-data";
+import { isPostCategory } from "@/lib/post-topics";
 import { useSpill } from "@/providers/spill-provider";
 import styles from "./explore-view.module.css";
 
@@ -15,9 +16,28 @@ const communities = [
   { name: "Unsent thoughts", members: "6.7k voices", tone: "violet" },
 ];
 
-export function ExploreView() {
-  const { viewer, posts, search: query, setSearch: setQuery, storageReady, storageError } = useSpill();
+export function ExploreView({
+  initialTopic,
+  initialCategory,
+}: {
+  initialTopic?: string;
+  initialCategory?: string;
+} = {}) {
+  const { viewer, posts, search: query, setSearch: setQuery, liveTopics, topicFilter, setTopicFilter, storageReady, storageError } = useSpill();
+
+  useEffect(() => {
+    if (!viewer && initialTopic) {
+      setQuery(initialTopic);
+    }
+  }, [initialTopic, setQuery, viewer]);
+
+  useEffect(() => {
+    if (viewer && isPostCategory(initialCategory)) {
+      setTopicFilter(initialCategory);
+    }
+  }, [initialCategory, setTopicFilter, viewer]);
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+  const activeTopic = liveTopics.find((item) => item.category === topicFilter);
   const results = viewer ? posts : deferredQuery
     ? posts.filter((post) =>
         `${post.author} ${post.topic} ${post.content}`.toLowerCase().includes(deferredQuery),
@@ -41,6 +61,32 @@ export function ExploreView() {
             placeholder="Search spills, topics, or people…"
           />
         </label>
+
+        {viewer && liveTopics.length > 0 ? (
+          <section aria-labelledby="campus-topics-title" className={styles.campusTopics}>
+            <div className={styles.sectionTitleRow}>
+              <h2 id="campus-topics-title">Campus topics</h2>
+              <span>{topicFilter ? "Tap again to show all" : "Filter by category"}</span>
+            </div>
+            <div className={styles.topicPills}>
+              {liveTopics.map((item) => {
+                const selected = topicFilter === item.category;
+                return (
+                  <button
+                    type="button"
+                    key={item.category}
+                    className={selected ? `${styles.topicPill} ${styles.topicPillActive}` : styles.topicPill}
+                    aria-pressed={selected}
+                    onClick={() => setTopicFilter(selected ? null : item.category)}
+                  >
+                    <span>{item.label}</span>
+                    <span className={styles.topicPillCount}>{item.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         {!storageReady && viewer ? <p role="status">Searching spills…</p> : storageError && viewer ? <p role="alert">{storageError}</p> : deferredQuery ? (
           <section aria-labelledby="search-results" className={styles.results}>
@@ -67,8 +113,13 @@ export function ExploreView() {
               </div>
               <div className={styles.topicList}>
                 {trendingTopics.map((topic, index) => (
-                  <button type="button" key={topic.label} className={styles.topic}>
-                    <span className={styles.topicIndex}>0{index + 1}</span>
+                  <button
+                    type="button"
+                    key={topic.label}
+                    className={styles.topic}
+                    onClick={() => setQuery(topic.label)}
+                  >
+                    <span className={styles.topicIndex} aria-hidden="true">0{index + 1}</span>
                     <span>
                       <strong>{topic.label}</strong>
                       <small>{topic.count}</small>
@@ -86,8 +137,13 @@ export function ExploreView() {
               </div>
               <div className={styles.communityGrid}>
                 {communities.map((community) => (
-                  <button type="button" key={community.name} className={styles.community}>
-                    <span className={`${styles.swatch} ${styles[community.tone]}`} />
+                  <button
+                    type="button"
+                    key={community.name}
+                    className={styles.community}
+                    onClick={() => setQuery(community.name)}
+                  >
+                    <span className={`${styles.swatch} ${styles[community.tone]}`} aria-hidden="true" />
                     <strong>{community.name}</strong>
                     <small>{community.members}</small>
                     <span className={styles.join}>Explore</span>
@@ -99,7 +155,7 @@ export function ExploreView() {
             <section aria-labelledby="conversation-title" className={styles.results}>
               <div className={styles.sectionTitleRow}>
                 <h2 id="conversation-title">Conversations worth joining</h2>
-                <span>Fresh from your campus</span>
+                <span>{activeTopic ? activeTopic.label : "Fresh from your campus"}</span>
               </div>
               {results.map((post) => <PostCard key={post.id} post={post} />)}
               {!results.length ? <p>No spills to explore yet.</p> : null}

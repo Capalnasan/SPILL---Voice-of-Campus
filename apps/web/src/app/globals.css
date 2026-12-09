@@ -128,11 +128,11 @@ body {
 
 @media (max-width: 759px) {
   .theme-toggle {
-    top: 11px;
-    right: 104px;
+    top: 12px;
+    right: 16px;
     bottom: auto;
-    width: 44px;
-    height: 44px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
   }
 

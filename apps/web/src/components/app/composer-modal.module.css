@@ -121,6 +121,14 @@
   background: var(--surface-hover);
 }
 
+.audienceRow {
+  cursor: default;
+}
+
+.audienceRow:hover {
+  background: var(--paper-violet);
+}
+
 .settingRow > svg:first-child {
   flex: 0 0 auto;
   width: 25px;

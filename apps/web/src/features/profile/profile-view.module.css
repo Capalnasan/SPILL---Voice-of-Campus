@@ -56,7 +56,7 @@
   width: 94px;
   height: 94px;
   place-items: center;
-  color: var(--ink);
+  color: #111019;
   background: var(--lime);
   border: 5px solid var(--surface-raised);
   border-radius: 46% 54% 48% 52% / 57% 43% 57% 43%;

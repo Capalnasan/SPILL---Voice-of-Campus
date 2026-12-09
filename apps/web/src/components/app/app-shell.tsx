@@ -10,11 +10,13 @@ import {
   FileText,
   Flame,
   Home,
+  KeyRound,
   MessageCircle,
   Moon,
   PenLine,
   Plus,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   UserRound,
   VenetianMask,
@@ -74,6 +76,16 @@ function LeftRail() {
           <NavLink item={item} unreadActivityCount={unreadActivityCount} key={item.href} />
         ))}
         {viewer ? <NavLink item={{ label: "Campus issues", href: "/issues", icon: FileText }} unreadActivityCount={unreadActivityCount} /> : null}
+        {viewer?.moderator || viewer?.revealApprover ? (
+          <NavLink
+            item={{
+              label: viewer.moderator ? "Moderation desk" : "Keyholder desk",
+              href: "/admin",
+              icon: viewer.moderator ? ShieldCheck : KeyRound,
+            }}
+            unreadActivityCount={unreadActivityCount}
+          />
+        ) : null}
       </nav>
       <button className={styles.spillButton} type="button" onClick={openComposer}>
         <PenLine aria-hidden="true" />
@@ -101,7 +113,7 @@ function TopicIcon({ icon }: { icon: (typeof trendingTopics)[number]["icon"] }) 
 }
 
 function RightRail() {
-  const { viewer, profile, preferences } = useSpill();
+  const { viewer, profile, preferences, liveTopics } = useSpill();
   return (
     <aside className={styles.rightRail} aria-label="Community highlights">
       <Link className={styles.profileSummary} href="/profile">
@@ -124,13 +136,30 @@ function RightRail() {
             <strong>Explore more topics</strong><ChevronRight aria-hidden="true" />
           </Link>
         </div>
+      </section> : liveTopics.length > 0 ? <section className={styles.railPanel}>
+        <h2 className="display-type">Happening now</h2>
+        <div className={styles.topicList}>
+          {liveTopics.slice(0, 4).map((item, index) => {
+            const icon = (["flame", "message", "moon", "flame"] as const)[index % 4];
+            return (
+              <Link className={styles.topicRow} href={`/explore?category=${encodeURIComponent(item.category)}`} key={item.category}>
+                <span className={`${styles.topicIcon} ${styles[icon]}`}><TopicIcon icon={icon} /></span>
+                <span><strong>{item.label}</strong><small>{item.count} {item.count === 1 ? "spill" : "spills"}</small></span>
+                <ChevronRight aria-hidden="true" />
+              </Link>
+            );
+          })}
+          <Link className={styles.exploreTopics} href="/explore">
+            <strong>Explore all topics</strong><ChevronRight aria-hidden="true" />
+          </Link>
+        </div>
       </section> : null}
 
       <section className={styles.railPanel}>
         <h2 className="display-type">Your space</h2>
         <div className={styles.spaceRow}>
           <VenetianMask aria-hidden="true" />
-          <span><strong><i className={preferences.anonymousByDefault ? "" : styles.inactiveStatus} />Anonymous mode: {preferences.anonymousByDefault ? "on" : "off"}</strong><small>New spills {preferences.anonymousByDefault ? "start with your identity hidden" : "start with your username shown"}.</small></span>
+          <span><strong><i className={preferences.anonymousByDefault ? "" : styles.inactiveStatus} aria-hidden="true" />Anonymous mode: {preferences.anonymousByDefault ? "on" : "off"}</strong><small>New spills {preferences.anonymousByDefault ? "start with your identity hidden" : "start with your username shown"}.</small></span>
         </div>
         <Link className={styles.spaceRow} href="/community-rules">
           <FileText aria-hidden="true" />
@@ -150,16 +179,46 @@ function RightRail() {
 }
 
 function MobileHeader() {
-  const { unreadActivityCount } = useSpill();
+  const { viewer } = useSpill();
+  const pathname = usePathname() ?? "";
+  const savedActive = isCurrentPath(pathname, "/saved");
+  const issuesActive = isCurrentPath(pathname, "/issues");
+  const adminActive = isCurrentPath(pathname, "/admin");
+  const canOpenDesk = Boolean(viewer?.moderator || viewer?.revealApprover);
+  const deskLabel = viewer?.moderator ? "Moderation desk" : "Keyholder desk";
+
   return (
     <header className={styles.mobileHeader}>
       <SpillBrand className={styles.mobileBrand} href="/feed" />
       <div>
-        <Link href="/explore" aria-label="Search"><Search aria-hidden="true" /></Link>
-        <Link className={styles.mobileActivity} href="/activity" aria-label={`Activity${unreadActivityCount ? `, ${unreadActivityCount} unread` : ""}`}>
-          <Bell aria-hidden="true" />
-          {unreadActivityCount ? <i className={styles.notificationDot}>{unreadActivityCount}</i> : null}
+        <Link
+          href="/saved"
+          aria-label="Saved"
+          aria-current={savedActive ? "page" : undefined}
+          className={savedActive ? styles.active : undefined}
+        >
+          <Bookmark aria-hidden="true" />
         </Link>
+        {viewer ? (
+          <Link
+            href="/issues"
+            aria-label="Campus issues"
+            aria-current={issuesActive ? "page" : undefined}
+            className={issuesActive ? styles.active : undefined}
+          >
+            <FileText aria-hidden="true" />
+          </Link>
+        ) : null}
+        {canOpenDesk ? (
+          <Link
+            href="/admin"
+            aria-label={deskLabel}
+            aria-current={adminActive ? "page" : undefined}
+            className={adminActive ? styles.active : undefined}
+          >
+            {viewer?.moderator ? <ShieldCheck aria-hidden="true" /> : <KeyRound aria-hidden="true" />}
+          </Link>
+        ) : null}
       </div>
     </header>
   );

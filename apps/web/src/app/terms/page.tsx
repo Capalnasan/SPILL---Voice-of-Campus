@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PolicyShell, type PolicySection } from "../community-rules/policy-shell";
 
 export const metadata: Metadata = {
@@ -77,7 +78,8 @@ const sections: PolicySection[] = [
     title: "Questions",
     content: (
       <p>
-        Questions about these terms can be sent to <a href="mailto:legal@spill.example">legal@spill.example</a>.
+        Questions about these terms can be submitted through{" "}
+        <Link href="/issues">Campus issues</Link> or directed to campus administration.
       </p>
     ),
   },

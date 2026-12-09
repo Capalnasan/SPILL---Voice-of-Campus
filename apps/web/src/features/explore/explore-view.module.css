@@ -43,10 +43,64 @@
   font-size: 0.75rem;
 }
 
+.campusTopics,
 .trending,
 .communities,
 .results {
   margin-top: 34px;
+}
+
+.topicPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topicPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  color: var(--ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.topicPill:hover {
+  border-color: var(--violet);
+  background: var(--paper-soft);
+}
+
+.topicPillActive {
+  color: var(--on-accent);
+  background: var(--violet);
+  border-color: var(--violet);
+}
+
+.topicPillActive:hover {
+  color: var(--on-accent);
+  background: var(--violet-deep);
+  border-color: var(--violet-deep);
+}
+
+.topicPillCount {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--paper-violet);
+  color: var(--violet-deep);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.topicPillActive .topicPillCount {
+  background: color-mix(in srgb, var(--on-accent) 22%, transparent);
+  color: var(--on-accent);
 }
 
 .sectionTitleRow {

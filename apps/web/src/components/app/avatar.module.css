@@ -33,18 +33,22 @@
 }
 
 .pink {
+  color: #111019;
   background: #ffb7dc;
 }
 
 .lime {
+  color: #111019;
   background: var(--lime);
 }
 
 .coral {
+  color: #111019;
   background: #ff8580;
 }
 
 .blue {
+  color: #111019;
   background: #b9d8ff;
 }
 

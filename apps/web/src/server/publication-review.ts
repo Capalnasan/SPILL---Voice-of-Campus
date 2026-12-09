@@ -18,8 +18,13 @@ const properties = {
 
 const schema = { type: "object", additionalProperties: false, properties, required: Object.keys(properties) };
 
-type PublicationReview = {
+export type PublicationCategory = (typeof categories)[number];
+export type PublicationUrgency = "normal" | "urgent";
+
+export type PublicationReview = {
   decision: typeof decisions[number];
+  category: PublicationCategory;
+  urgency: PublicationUrgency;
   message: string;
   suggested_rewrite: string | null;
 };
@@ -33,27 +38,40 @@ type Draft = {
   replyContext?: { post_text: string; parent_text: string | null };
 };
 
+const allowedOllamaHosts = new Set(["127.0.0.1", "localhost", "host.docker.internal"]);
+
 function parseDecision(value: unknown): PublicationReview | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const result = value as Record<string, unknown>;
   if (Object.keys(result).length !== schema.required.length || !schema.required.every((key) => Object.hasOwn(result, key))) return null;
   const decision = decisions.find((item) => item === result.decision);
   const reason = reasons.find((item) => item === result.reason_code);
-  if (!decision || !reason || !categories.some((item) => item === result.category)
-    || (result.urgency !== "normal" && result.urgency !== "urgent")
-    || (decision === "publish" && (reason !== "ok" || result.urgency !== "normal"))
+  const hasCategory = categories.some((item) => item === result.category);
+  const urgency: PublicationUrgency | null =
+    result.urgency === "normal" || result.urgency === "urgent" ? result.urgency : null;
+  if (!decision || !reason || !hasCategory || !urgency
+    || (decision === "publish" && (reason !== "ok" || urgency !== "normal"))
     || (decision !== "publish" && reason === "ok")
     || result.private_review_recommended !== (decision === "private_review")
     || typeof result.message !== "string" || !result.message.trim() || result.message.length > 700) return null;
 
   const rewrite = result.suggested_rewrite;
   if (rewrite !== null && (decision !== "rewrite" || typeof rewrite !== "string" || !rewrite.trim() || rewrite.length > 500)) return null;
-  return { decision, message: result.message.trim(), suggested_rewrite: rewrite === null ? null : rewrite.trim() };
+  const category = result.category as PublicationCategory;
+  return { decision, category, urgency, message: result.message.trim(), suggested_rewrite: rewrite === null ? null : rewrite.trim() };
+}
+
+async function loadModerationDoc(): Promise<string> {
+  try {
+    return await readFile(join(process.cwd(), "..", "..", "docs", "ai-moderation.md"), "utf8");
+  } catch {
+    return await readFile(join(process.cwd(), "docs", "ai-moderation.md"), "utf8");
+  }
 }
 
 export async function reviewPublication(draft: Draft): Promise<PublicationReview | null> {
   try {
-    const markdown = await readFile(join(process.cwd(), "..", "..", "docs", "ai-moderation.md"), "utf8");
+    const markdown = await loadModerationDoc();
     const prompt = markdown.match(/^```text\r?\n([\s\S]*?)^```\s*$/m)?.[1]?.trim();
     if (!prompt) return null;
 
@@ -70,9 +88,11 @@ export async function reviewPublication(draft: Draft): Promise<PublicationReview
       : process.env.SPILL_OLLAMA_TEXT_MODEL?.trim() || "nemotron-3-nano:4b";
     const images = draft.image ? [(await sharp(draft.image).png().toBuffer()).toString("base64")] : undefined;
 
+    const host = process.env.SPILL_OLLAMA_HOST?.trim() || "127.0.0.1";
+    if (!allowedOllamaHosts.has(host)) return null;
     const port = Number(process.env.SPILL_OLLAMA_PORT || 11434);
     if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
-    const response = await fetch(`http://127.0.0.1:${port}/api/chat`, {
+    const response = await fetch(`http://${host}:${port}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       redirect: "error",
@@ -97,8 +117,8 @@ export async function reviewPublication(draft: Draft): Promise<PublicationReview
     if (result.done !== true || result.done_reason !== "stop" || result.message?.role !== "assistant"
       || typeof result.message.content !== "string") return null;
     return parseDecision(JSON.parse(result.message.content));
-  } catch {
-    console.warn("Spill publication review could not be completed.");
+  } catch (failure) {
+    console.warn("Spill publication review could not be completed.", failure instanceof Error ? failure.name : "UnknownError");
     return null;
   }
 }

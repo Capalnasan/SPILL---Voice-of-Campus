@@ -48,7 +48,7 @@ describe("Phase 1 frontend interactions", () => {
     expect(errors.agreed).toBeDefined();
   });
 
-  it("creates a spill with a content note", () => {
+  it("creates a spill with a content note", async () => {
     render(<SpillProvider><ComposerHarness /></SpillProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Open composer" }));
     fireEvent.change(screen.getByLabelText("Your spill"), { target: { value: "A test spill" } });
@@ -57,6 +57,7 @@ describe("Phase 1 frontend interactions", () => {
     const dialog = screen.getByRole("dialog", { name: "Create a spill" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Post" }));
     expect(screen.getByTestId("latest-post").textContent).toBe("A test spill");
+    await waitFor(() => expect(dialog.hasAttribute("open")).toBe(false));
   });
 
   it("handles post reactions and reports", () => {

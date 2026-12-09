@@ -1,5 +1,7 @@
 # Spill presentation outline
 
+> **Snapshot note:** This 64-slide outline matches the October 8, 2026 presentation decks (`Spill_Complete_Project_Presentation.pptx` / `_Reviewed.pptx`). For the completed December 9, 2026 full-stack MVP, updated stats, and system architecture, see [../SPILL_PROJECT_PROGRESS.md](../SPILL_PROJECT_PROGRESS.md), [../README.md](../README.md), and [../docs/architecture.md](../docs/architecture.md).
+
 64 slides: 44 main slides and 20 appendix slides. Main route: approximately 40–50 minutes.
 
 ## Short 12-slide route

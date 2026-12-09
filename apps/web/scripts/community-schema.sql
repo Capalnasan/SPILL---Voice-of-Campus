@@ -194,4 +194,121 @@ CREATE TABLE IF NOT EXISTS spill_notification (
 
 CREATE INDEX IF NOT EXISTS spill_notification_user ON spill_notification (user_id, created_at DESC, id DESC);
 
+ALTER TABLE spill_post ADD COLUMN IF NOT EXISTS category text NOT NULL DEFAULT 'community'
+  CHECK (category IN ('teaching_quality', 'exams_and_grading', 'administration', 'infrastructure', 'safety', 'communication', 'community'));
+CREATE INDEX IF NOT EXISTS spill_post_category ON spill_post (category, created_at DESC) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS spill_identity_reveal_request (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  report_id uuid NOT NULL REFERENCES spill_report(id) ON DELETE CASCADE,
+  post_id uuid NOT NULL REFERENCES spill_post(id) ON DELETE CASCADE,
+  requested_by text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  reason text NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 10 AND 500),
+  certificate_ref text CHECK (certificate_ref IS NULL OR char_length(certificate_ref) <= 120),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+
+ALTER TABLE spill_identity_reveal_request
+  ADD COLUMN IF NOT EXISTS certificate_ref text CHECK (certificate_ref IS NULL OR char_length(certificate_ref) <= 120);
+
+ALTER TABLE spill_identity_reveal_request DROP CONSTRAINT IF EXISTS spill_identity_reveal_request_report_id_key;
+CREATE UNIQUE INDEX IF NOT EXISTS spill_identity_reveal_active_report
+  ON spill_identity_reveal_request (report_id)
+  WHERE status IN ('pending', 'approved');
+
+CREATE TABLE IF NOT EXISTS spill_sealed_identity (
+  user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+  original_handle text NOT NULL,
+  original_email text NOT NULL,
+  sealed_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS spill_identity_reveal_approval (
+  request_id uuid NOT NULL REFERENCES spill_identity_reveal_request(id) ON DELETE CASCADE,
+  approver_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  decision text NOT NULL CHECK (decision IN ('approve', 'reject')),
+  note text NOT NULL DEFAULT '' CHECK (char_length(note) <= 300),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (request_id, approver_id)
+);
+
+CREATE TABLE IF NOT EXISTS spill_identity_reveal_audit (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES spill_identity_reveal_request(id) ON DELETE CASCADE,
+  actor_id text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  event text NOT NULL CHECK (event IN ('requested', 'approved', 'rejected', 'revealed', 'viewed')),
+  detail text NOT NULL DEFAULT '' CHECK (char_length(detail) <= 500),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS spill_identity_reveal_audit_request ON spill_identity_reveal_audit (request_id, id DESC);
+
+DO $$
+DECLARE c text;
+BEGIN
+  SELECT conname INTO c FROM pg_constraint
+  WHERE conrelid = 'spill_identity_reveal_audit'::regclass AND contype = 'c'
+    AND pg_get_constraintdef(oid) LIKE '%event%';
+  IF c IS NOT NULL THEN
+    EXECUTE format('ALTER TABLE spill_identity_reveal_audit DROP CONSTRAINT %I', c);
+  END IF;
+  ALTER TABLE spill_identity_reveal_audit
+    ADD CONSTRAINT spill_identity_reveal_audit_event_check
+    CHECK (event IN ('requested', 'approved', 'rejected', 'revealed', 'viewed'));
+END $$;
+
+ALTER TABLE spill_moderation_event
+  ADD COLUMN IF NOT EXISTS note text NOT NULL DEFAULT '' CHECK (char_length(note) <= 300);
+
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'spill_moderation_event'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%action%'
+  LOOP
+    EXECUTE format('ALTER TABLE spill_moderation_event DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+  ALTER TABLE spill_moderation_event
+    ADD CONSTRAINT spill_moderation_event_action_check
+    CHECK (action IN ('remove', 'dismiss', 'suspend', 'restore', 'warn'));
+END $$;
+
+ALTER TABLE spill_notification ALTER COLUMN post_id DROP NOT NULL;
+ALTER TABLE spill_notification ADD COLUMN IF NOT EXISTS message text NOT NULL DEFAULT '' CHECK (char_length(message) <= 300);
+ALTER TABLE spill_notification ADD COLUMN IF NOT EXISTS href text;
+
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'spill_notification'::regclass AND contype = 'u'
+  LOOP
+    EXECUTE format('ALTER TABLE spill_notification DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS spill_notification_social_unique
+  ON spill_notification (user_id, actor_id, post_id, reply_id, kind)
+  NULLS NOT DISTINCT
+  WHERE kind IN ('reply', 'like');
+
+DO $$
+DECLARE c record;
+BEGIN
+  FOR c IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'spill_notification'::regclass AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%kind%'
+  LOOP
+    EXECUTE format('ALTER TABLE spill_notification DROP CONSTRAINT %I', c.conname);
+  END LOOP;
+  ALTER TABLE spill_notification
+    ADD CONSTRAINT spill_notification_kind_check
+    CHECK (kind IN ('reply', 'like', 'safety'));
+END $$;
+
 COMMIT;

@@ -44,6 +44,18 @@ export function PostCard({ post }: { post: Post }) {
   }, [menuOpen]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && !menuRef.current?.contains(target) && !menuTrigger.current?.contains(target)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [menuOpen]);
+
+  useEffect(() => {
     if (shareState === "idle") return;
     const timeout = window.setTimeout(() => setShareState("idle"), 1800);
     return () => window.clearTimeout(timeout);
@@ -134,6 +146,12 @@ export function PostCard({ post }: { post: Post }) {
             aria-controls={menuOpen ? menuId : undefined}
             ref={menuTrigger}
             onClick={() => setMenuOpen((open) => !open)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" && !menuOpen) {
+                event.preventDefault();
+                setMenuOpen(true);
+              }
+            }}
           >
             <MoreHorizontal aria-hidden="true" />
           </button>
@@ -160,17 +178,17 @@ export function PostCard({ post }: { post: Post }) {
                   </button>
                   {viewer && !post.anonymous ? <button type="button" role="menuitem" tabIndex={-1}
                     onClick={() => { closeMenu(); setDialog("reportAccount"); }}><Flag aria-hidden="true" /> Report account</button> : null}
-                  <button type="button" role="menuitem" tabIndex={-1} onClick={() => hidePost(post.id)}>
+                  <button type="button" role="menuitem" tabIndex={-1} onClick={() => { setMenuOpen(false); hidePost(post.id); }}>
                     <EyeOff aria-hidden="true" /> Hide spill
                   </button>
-                  {!post.anonymous ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => muteAuthor(post.author)}>
+                  {!post.anonymous ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => { setMenuOpen(false); muteAuthor(post.author); }}>
                     <VolumeX aria-hidden="true" /> Mute @{post.author}
                   </button> : null}
                   {viewer && !post.anonymous ? <button type="button" role="menuitem" tabIndex={-1} onClick={() => {
                     closeMenu();
                     followAuthor(post.author, !post.followingAuthor);
                   }}><UserRoundPlus aria-hidden="true" /> {post.followingAuthor ? "Unfollow" : "Follow"} @{post.author}</button> : null}
-                  {!post.anonymous ? <button className={styles.dangerAction} type="button" role="menuitem" tabIndex={-1} onClick={() => blockAuthor(post.author)}>
+                  {!post.anonymous ? <button className={styles.dangerAction} type="button" role="menuitem" tabIndex={-1} onClick={() => { setMenuOpen(false); blockAuthor(post.author); }}>
                     <UserRoundX aria-hidden="true" /> Block @{post.author}
                   </button> : null}
                 </>

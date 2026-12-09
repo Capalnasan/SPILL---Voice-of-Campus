@@ -6,7 +6,12 @@ export const metadata: Metadata = {
   description: "Find conversations, topics, and people on Spill.",
 };
 
-export default function ExplorePage() {
-  return <ExploreView />;
+export default async function ExplorePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string; category?: string }>;
+}) {
+  const params = await searchParams;
+  return <ExploreView initialTopic={params.topic} initialCategory={params.category} />;
 }
 

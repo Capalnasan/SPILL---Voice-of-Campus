@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PolicyShell, type PolicySection } from "../community-rules/policy-shell";
 
 export const metadata: Metadata = {
@@ -39,9 +40,15 @@ const sections: PolicySection[] = [
     content: (
       <>
         <p>
-          Your pseudonym is public; your account email is not. Pseudonymity is not a promise of
-          absolute anonymity: authorized team members may access limited account information for
-          security, legal, or moderation reasons.
+          Your pseudonym is public; your account email is not. Even when you post anonymously to
+          the community feed, your identity stays hidden from other students and ordinary
+          moderators.
+        </p>
+        <p>
+          For serious safety escalations, Spill uses a three-key identity reveal safeguard: three
+          independent authorized keyholders must review the justification and approve the request
+          before an anonymous author’s identity can be unsealed, and every request, decision, and
+          view is recorded in an audit log.
         </p>
       </>
     ),
@@ -78,11 +85,12 @@ const sections: PolicySection[] = [
       <>
         <p>
           You can edit or remove your posts, adjust feed and privacy settings, and request access
-          to or deletion of your account information. Some records may be retained briefly for
-          security, dispute, or legal obligations.
+          to or deletion of your account information. Sealed evidence tied to active safety reports
+          may be retained briefly for security, dispute, or legal obligations before removal.
         </p>
         <p>
-          Privacy questions can be sent to <a href="mailto:privacy@spill.example">privacy@spill.example</a>.
+          Privacy questions or data requests can be submitted through{" "}
+          <Link href="/issues">Campus issues</Link> or raised with campus administration.
         </p>
       </>
     ),

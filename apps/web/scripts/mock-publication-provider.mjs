@@ -30,6 +30,12 @@ globalThis.fetch = async (input, config) => {
     "I need private help reporting a serious threat.": {
       decision: "private_review", reason_code: "sensitive_report", category: "safety", message: "Use private Campus issues.", private_review_recommended: true,
     },
+    "The corridor light outside room 406 is out.": {
+      decision: "publish", reason_code: "ok", category: "infrastructure", message: "The room number helps locate the maintenance issue.",
+    },
+    "Urgent threat check": {
+      decision: "block", reason_code: "harmful_content", category: "safety", urgency: "urgent", message: "Direct threats cannot be posted.",
+    },
   };
   const result = text === "Synthetic invalid provider response" ? { decision: "publish" } : {
     decision: "publish", reason_code: "ok", category: "community", urgency: "normal",

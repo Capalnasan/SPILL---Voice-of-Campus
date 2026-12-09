@@ -12,14 +12,31 @@ export function hasAuthEmail() {
 }
 
 function mailpitEnabled() {
-  return process.env.SPILL_MAILPIT === "1" && !process.env.VERCEL_ENV;
+  return Boolean(
+    process.env.SPILL_MAILPIT === "1"
+    && !process.env.VERCEL_ENV
+    && process.env.BETTER_AUTH_URL
+    && localAuthHosts(process.env.BETTER_AUTH_URL).length > 0,
+  );
 }
 
 function localAuthHosts(baseURL: string) {
   if (process.env.VERCEL_ENV) return [];
-  const { hostname, protocol, port } = new URL(baseURL);
-  if (protocol !== "http:" || (hostname !== "localhost" && hostname !== "127.0.0.1")) return [];
-  return ["localhost", "127.0.0.1"].map((host) => port ? `${host}:${port}` : host);
+  try {
+    const { hostname, protocol, port } = new URL(baseURL.trim());
+    if (protocol !== "http:" || (hostname !== "localhost" && hostname !== "127.0.0.1")) return [];
+    return ["localhost", "127.0.0.1"].map((host) => port ? `${host}:${port}` : host);
+  } catch {
+    return [];
+  }
+}
+
+export function allowedEmailDomains() {
+  return (process.env.SPILL_ALLOWED_EMAIL_DOMAINS ?? "")
+    .toLowerCase()
+    .split(",")
+    .map((domain) => domain.trim())
+    .filter(Boolean);
 }
 
 export function isSpillRequestOrigin(request: Request) {
@@ -30,7 +47,11 @@ export function isSpillRequestOrigin(request: Request) {
   if (allowedHosts.length) {
     return host !== null && allowedHosts.includes(host) && request.headers.get("origin") === `http://${host}`;
   }
-  return request.headers.get("origin") === new URL(baseURL).origin;
+  try {
+    return request.headers.get("origin") === new URL(baseURL.trim()).origin;
+  } catch {
+    return false;
+  }
 }
 
 export function canModerate(user: { email: string; emailVerified: boolean }) {
@@ -38,12 +59,25 @@ export function canModerate(user: { email: string; emailVerified: boolean }) {
 }
 
 export function moderatorEmails() {
-  return (process.env.SPILL_MODERATOR_EMAILS ?? "").toLowerCase().split(",").map((email) => email.trim());
+  return (process.env.SPILL_MODERATOR_EMAILS ?? "").toLowerCase().split(",").map((email) => email.trim()).filter(Boolean);
 }
 
 export function canReviewSensitiveIssues(user: { email: string; emailVerified: boolean }) {
   const configured = process.env.SPILL_SENSITIVE_REVIEWER_EMAILS ?? (mailpitEnabled() ? "moderator@spill.test" : "");
-  return canModerate(user) && configured.toLowerCase().split(",").map((email) => email.trim()).includes(user.email.toLowerCase());
+  return canModerate(user)
+    && configured.toLowerCase().split(",").map((email) => email.trim()).filter(Boolean).includes(user.email.toLowerCase());
+}
+
+export function revealApproverEmails() {
+  return (process.env.SPILL_REVEAL_APPROVER_EMAILS ?? "").toLowerCase().split(",").map((email) => email.trim()).filter(Boolean);
+}
+
+export function canApproveReveal(user: { email: string; emailVerified: boolean }) {
+  return user.emailVerified && revealApproverEmails().includes(user.email.toLowerCase());
+}
+
+export function canAccessModerationDesk(user: { email: string; emailVerified: boolean }) {
+  return canModerate(user) || canApproveReveal(user);
 }
 
 async function restrictedAccount(id: string) {
@@ -86,10 +120,18 @@ function createAuth() {
   if (process.env.VERCEL_ENV === "production" && !emailEnabled) {
     throw new Error("Production account verification requires RESEND_API_KEY and SPILL_EMAIL_FROM.");
   }
+  if (baseURL.trim().startsWith("https://") && !emailEnabled && process.env.VERCEL_ENV !== "production") {
+    console.warn("Spill is running over HTTPS without configured email delivery (RESEND_API_KEY / SPILL_EMAIL_FROM).");
+  }
   const allowedHosts = localAuthHosts(baseURL);
+  const ipHeader = process.env.SPILL_IP_HEADER?.trim();
+  const trustedProxies = (process.env.SPILL_TRUSTED_PROXIES ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
   return betterAuth({
     appName: "Spill",
-    baseURL: allowedHosts.length ? { allowedHosts, protocol: "http" } : baseURL,
+    baseURL: allowedHosts.length ? { allowedHosts, protocol: "http" } : baseURL.trim(),
     secret,
     database: getDatabase(),
     databaseHooks: {
@@ -100,7 +142,7 @@ function createAuth() {
       } } },
       user: {
         create: { before: async (user) => {
-          const domains = (process.env.SPILL_ALLOWED_EMAIL_DOMAINS ?? "").toLowerCase().split(",").map((domain) => domain.trim()).filter(Boolean);
+          const domains = allowedEmailDomains();
           if (domains.length && !domains.includes(user.email.split("@").at(-1)?.toLowerCase() ?? "")) {
             throw new APIError("BAD_REQUEST", { code: "CAMPUS_EMAIL_REQUIRED", message: "Use an approved campus email address." });
           }
@@ -137,13 +179,30 @@ function createAuth() {
         },
       },
     }),
+    ...(ipHeader || trustedProxies.length
+      ? {
+          advanced: {
+            ipAddress: {
+              ...(ipHeader ? { ipAddressHeaders: [ipHeader] } : {}),
+              ...(trustedProxies.length ? { trustedProxies } : {}),
+            },
+          },
+        }
+      : {}),
     rateLimit: { enabled: true, storage: "database" },
   });
 }
 
-let auth: ReturnType<typeof createAuth> | undefined;
+const globalForAuth = globalThis as typeof globalThis & {
+  __spillAuth?: ReturnType<typeof createAuth>;
+  __spillAuthUrl?: string;
+};
 
 export function getAuth() {
-  auth ??= createAuth();
-  return auth;
+  const url = process.env.BETTER_AUTH_URL ?? "";
+  if (!globalForAuth.__spillAuth || globalForAuth.__spillAuthUrl !== url) {
+    globalForAuth.__spillAuth = createAuth();
+    globalForAuth.__spillAuthUrl = url;
+  }
+  return globalForAuth.__spillAuth;
 }

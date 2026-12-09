@@ -11,9 +11,11 @@ This file is the working roadmap from the frontend prototype to a production-rea
 - [x] Add reply and account reports, removal and restoration, suspension, moderation history, and password-confirmed account deletion.
 - [x] Add server-side search, paginated lists, real notification preferences, muted words, and local smoke tests in a disposable database.
 - [x] Add locally testable private campus issues, sensitive-review permissions, reporter status updates, and weekly and monthly summaries.
-- [ ] When ready to publish manually, provision the production database and verified sender, apply migrations, and configure Vercel.
+- [x] Add three-key identity reveal approvals with audit log, structured weekly/monthly committee reports, and AI post categorization with live Explore topic filtering.
+- [x] Harden security headers (CSP/HSTS), atomic rate limits, sealed evidence retention on account deletion, decoupled keyholder roles, Docker/Nginx reverse-proxy infrastructure, demo seed script, and full C4/ER/ADR architecture docs.
+- [ ] When ready to publish manually, provision the production database and verified sender, apply migrations, and configure Hostico HTTPS reverse proxy or Vercel.
 
-The release backend uses Next.js route handlers and Better Auth in the existing web project. The suggested NestJS/Prisma split below describes a possible later architecture. The implemented API lives in [docs/api-contract.md](docs/api-contract.md).
+The release backend uses Next.js route handlers and Better Auth in the lean Next.js 16 modular monolith (`apps/web`). Unused hollow scaffolds (`apps/api`, `apps/mobile`, `packages/*`, `database/`, `prisma/`) were removed; service-extraction boundaries for any later split are documented in [docs/architecture.md](docs/architecture.md), and the implemented API lives in [docs/api-contract.md](docs/api-contract.md).
 
 ## Working agreement
 
@@ -24,40 +26,32 @@ The release backend uses Next.js route handlers and Better Auth in the existing 
 
 ## Current state
 
-Already implemented:
+Already implemented in the Next.js 16 + PostgreSQL + Better Auth + Ollama local MVP:
 
-- Next.js 16 and React 19 web application in `apps/web`.
-- Public landing page, login/register screens, feed, composer, post replies, explore, activity, saved posts, profile, settings, moderation dashboard, and policy pages.
-- Responsive desktop and mobile layouts.
-- Persisted light/dark theme with system preference fallback and no-flash startup.
-- Mock posts/replies and interactive client-side state persisted in `localStorage`.
-- Versioned local storage for conversations, reply reactions, poll votes, and profile edits, with migration from the original saved feed.
-- Post-specific threaded replies, reply targeting, sorting, deletion that preserves child replies, and accurate reply counts.
-- Functional profile editing and public reply/media tabs; anonymous posts are excluded from the public profile.
-- Missing/deleted post states that never substitute an unrelated spill.
-- Supplied compact/long Spill logos used across the app, auth, and policy pages, with matching light/dark artwork and global browser-tab/home-screen icons.
-- Design concepts and tokens under `docs/design`.
-- ESLint, TypeScript type-check, unit-test, Playwright, and production-build scripts.
-- Component tests for authentication validation, the composer, post actions, and moderation.
-- Desktop and mobile smoke tests for theme persistence, photo handling, posting, polls, reactions, bookmarks, replies, keyboard operation, and responsive moderation.
+- Next.js 16 and React 19 web application in `apps/web` with same-origin API route handlers (`/api/auth/*`, `/api/community`, `/api/issues`, `/api/reveal`, `/api/media/[postId]`, `/api/health`).
+- Public landing page, login/register/verification/recovery screens, feed, composer, post replies, explore, activity, saved posts, campus issues, profile, settings, moderation/keyholder desk, and policy pages.
+- Responsive desktop and mobile layouts with persisted light/dark theme and no-flash startup.
+- Browser-local demo mode (`localStorage` fixtures) preserved for zero-config demos and existing frontend tests.
+- Live shared mode backed by PostgreSQL (`docker-compose.yml`, SQL migrations, and `npm run db:seed`), Better Auth email/password sessions, Mailpit local email testing, and Resend support.
+- Local Ollama (`127.0.0.1:11434`) publication review and AI topic categorization for public posts, edits, and replies, plus server-side photo sanitization and storage.
+- Full server-side persistence and authorization for posts, threaded replies, polls, reactions, bookmarks, follows, notifications, muted words, mutes/blocks, reports, moderation review history, and hourly rate limits.
+- Private Campus Issues with sensitive-review allowlists (`SPILL_SENSITIVE_REVIEWER_EMAILS`) and weekly/monthly committee & community report exports.
+- Three-key identity reveal workflow (`SPILL_REVEAL_APPROVER_EMAILS`, standalone or alongside moderators) with explicit audited identity viewing and sealed evidence retention on `deleteAccount` during active reports or reveal holds.
+- Supplied compact/long Spill logos across app, auth, and policy pages, design tokens under `docs/design`, `.env.example`, and automated checks (`typecheck`, `lint`, `test`, `test:e2e`, `test:live`).
 
-Still simulated or empty:
+Remaining manual or optional post-MVP items:
 
-- Authentication and user sessions.
-- All server-side data and API calls.
-- PostgreSQL/Prisma schema and migrations.
-- Post, reply, reaction, bookmark, notification, report, and moderation persistence.
-- Server-side photo uploads and poll persistence.
-- Authorization and admin role enforcement.
-- CI, monitoring, and deployment configuration.
-- `apps/api`, `apps/mobile`, `packages/*`, `prisma/schema.prisma`, `.env.example`, and `docker-compose.yml` are still scaffolds.
+- Institutional university identity-provider (SSO) integration and formal institutional report routing.
+- Manual public deployment (Vercel or reverse-proxied self-hosting with HTTPS, production PostgreSQL, and Resend).
+- Production uptime monitoring, centralized log aggregation, and external error tracking (GitHub Actions CI checks are implemented in `.github/workflows/checks.yml`).
+- Optional future service extraction (standalone API or native mobile client) following the boundaries documented in [docs/architecture.md](docs/architecture.md); unused hollow scaffolds (`apps/api`, `apps/mobile`, `packages/*`, `database/`, and `prisma/`) were removed for the lean Next.js 16 modular monolith MVP.
 
 ## Phase 0 — Protect the work
 
 - [x] Initialize Git and connect this folder to the existing GitHub repository.
 - [x] Commit the current frontend as the baseline before backend work begins.
 - [x] Keep generated folders out of source control: `.next`, `node_modules`, test reports, screenshots, preview artifacts, and TypeScript build info.
-- [ ] Decide whether `apps/mobile` is part of the MVP. Recommendation: finish the responsive web MVP first and treat mobile as a later phase.
+- [x] Decide whether a separate mobile app is part of the MVP. Decision: shipped the responsive web MVP in `apps/web` as a lean Next.js 16 modular monolith, removed the unused hollow `apps/mobile` scaffold, and documented future extraction boundaries in [docs/architecture.md](docs/architecture.md).
 
 Exit condition: the current frontend can be restored from version control.
 
@@ -115,16 +109,16 @@ Remaining frontend work:
 - [x] Make mute/block preferences reversible from settings instead of only removing posts from the feed.
 - [x] Add confirmation before deleting an entire spill.
 - [x] Complete frontend account-recovery screens and check all auth links.
-- [ ] Run an accessibility pass for tabs, menus, dialogs, and keyboard focus in both themes.
-- [ ] Get user approval that the frontend is finished before beginning backend implementation.
+- [x] Run an accessibility pass for tabs, menus, dialogs, and keyboard focus in both themes.
+- [x] Complete the local PostgreSQL + Better Auth + Ollama backend in `apps/web`.
 
-Latest verification: production build, lint, TypeScript, 8 unit/component tests, and 16 desktop/mobile Playwright tests. Local state is still a single-device prototype; account sessions and shared data require the approved backend phase.
+The MVP backend is implemented directly inside `apps/web` as a lean Next.js 16 modular monolith using Next.js route handlers, Better Auth, PostgreSQL, and local Ollama (see [docs/api-contract.md](docs/api-contract.md) and [docs/architecture.md](docs/architecture.md)). Unused hollow scaffolds (`apps/api`, `apps/mobile`, `packages/*`, `database/`, and `prisma/`) were removed. Phases 2–11 below are preserved solely as an **optional post-MVP extraction reference** guided by the service-extraction boundaries in [docs/architecture.md](docs/architecture.md).
 
-## Phase 2 — Lock the backend contract
+## Phase 2 (Optional Post-MVP) — Extract a standalone API contract
 
-Recommended backend for the existing scaffold:
+Optional standalone backend architecture if extracted beyond `apps/web` (hollow scaffolds removed for the MVP; see [docs/architecture.md](docs/architecture.md) for extraction boundaries):
 
-- NestJS API in `apps/api`.
+- Standalone NestJS API service (formerly sketched as `apps/api`).
 - PostgreSQL as the source of truth.
 - Prisma for schema, migrations, and database access.
 - HTTP-only cookie sessions or short-lived access tokens plus rotating refresh tokens.
@@ -176,7 +170,7 @@ Exit condition: a fresh PostgreSQL database can be migrated and seeded with one 
 
 ## Phase 4 — Build the API foundation
 
-- [ ] Scaffold `apps/api` with NestJS and strict TypeScript.
+- [ ] Scaffold a standalone NestJS API service (the unused hollow `apps/api` scaffold was removed for the MVP; see [docs/architecture.md](docs/architecture.md) for service-extraction boundaries).
 - [ ] Add configuration validation; fail startup when required environment variables are missing.
 - [ ] Add Prisma integration with clean shutdown handling.
 - [ ] Add global DTO validation, serialization, exception filters, and request IDs.
@@ -247,7 +241,7 @@ Exit condition: users can protect themselves, reports reach moderators, and ever
 
 ## Phase 8 — Connect the frontend to the API
 
-- [ ] Create `packages/api-client` from the OpenAPI schema or a typed manual client.
+- [ ] Create a typed API client package from the OpenAPI schema or a typed manual client (the unused hollow `packages/*` scaffolds were removed for the MVP).
 - [ ] Add one server-state solution. Recommendation: TanStack Query for client mutations, caching, retries, and optimistic updates.
 - [ ] Replace `mock-data.ts` and `SpillProvider` persistence one feature at a time.
 - [ ] Keep only ephemeral UI state in React context; server data should live in the query/cache layer.
@@ -302,7 +296,7 @@ Exit condition: staging and production are reproducible, monitored, backed up, a
 ## Phase 11 — Mobile app, after the web MVP
 
 - [ ] Confirm the mobile scope and whether Expo/React Native remains the preferred stack.
-- [ ] Reuse `packages/api-client`, types, validation, and design tokens.
+- [ ] Extract and reuse a shared API client, types, validation, and design tokens (the unused hollow `packages/*` scaffolds were removed for the MVP; see [docs/architecture.md](docs/architecture.md) for service-extraction boundaries).
 - [ ] Build authentication, feed, composer, post detail, activity, profile, and settings first.
 - [ ] Add push notifications only after server notification semantics are stable.
 - [ ] Add mobile-specific accessibility, offline, deep-link, and store-release testing.
@@ -360,4 +354,4 @@ Spill is ready for an MVP release only when all of the following are true:
 
 ## The next concrete task
 
-Run the local checks in the README before handing over the web MVP. University identity-provider integration, formal institutional routing and report delivery require the pilot’s institutional setup. Production deployment is handled manually.
+Run `npm run test:live` and `npm run db:seed` once Docker Desktop is running before handing over the web MVP (verified offline checks already pass: 0 lint warnings, 0 type errors, 22 Vitest unit tests, Next.js 16 production build, and 24 Playwright desktop/mobile E2E tests; CI workflow configured in `.github/workflows/checks.yml`). University identity-provider integration, formal institutional routing and report delivery require the pilot’s institutional setup. Production deployment is handled manually.

@@ -35,6 +35,40 @@ services:
       postgres:
         condition: service_healthy
 
+  web:
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+    profiles: ["full"]
+    env_file:
+      - path: apps/web/.env.local
+        required: false
+    environment:
+      SPILL_MODE: live
+      DATABASE_URL: postgresql://spill:spill-local@postgres:5432/spill
+      SPILL_OLLAMA_HOST: host.docker.internal
+      SPILL_OLLAMA_PORT: "${SPILL_OLLAMA_PORT:-11434}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:1.27-alpine
+    profiles: ["full"]
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./infra/nginx/spill.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   spill-postgres:
   spill-mail:
