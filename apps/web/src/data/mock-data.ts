@@ -1,3 +1,4 @@
+import { appPath } from "@/lib/app-path";
 import type { Post, Reply } from "@/types/models";
 
 export const initialPosts: Post[] = [
@@ -41,7 +42,7 @@ export const initialPosts: Post[] = [
     replies: 28,
     liked: false,
     saved: false,
-    image: "/images/study-progress.png",
+    image: appPath("/images/study-progress.png"),
     avatar: "star",
     avatarTone: "lime",
   },

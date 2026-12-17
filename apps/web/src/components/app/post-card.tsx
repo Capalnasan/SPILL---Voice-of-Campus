@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -68,7 +69,7 @@ export function PostCard({ post }: { post: Post }) {
   }, [feedback]);
 
   async function handleShare() {
-    const url = `${window.location.origin}/post/${post.id}`;
+    const url = `${window.location.origin}${appPath(`/post/${post.id}`)}`;
 
     try {
       if (navigator.share) {
@@ -221,7 +222,7 @@ export function PostCard({ post }: { post: Post }) {
                   src={post.image}
                   alt="Attached photo"
                   fill
-                  unoptimized={post.image.startsWith("data:") || post.image.startsWith("/api/media/")}
+                  unoptimized={post.image.startsWith("data:") || post.image.startsWith(appPath("/api/media/"))}
                   sizes="(max-width: 759px) calc(100vw - 88px), (max-width: 1179px) calc(100vw - 190px), 670px"
                 />
               </span>

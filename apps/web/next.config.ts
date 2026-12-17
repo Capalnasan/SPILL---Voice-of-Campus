@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
+import { resolve } from "node:path";
 
 const isDev = process.env.NODE_ENV !== "production";
 const isHttpsBuild = Boolean(process.env.BETTER_AUTH_URL?.trim().startsWith("https://"));
+const basePath = process.env.NEXT_PUBLIC_SPILL_BASE_PATH || "";
+const standalone = process.env.SPILL_STANDALONE === "1";
 
 function buildCsp(upgradeInsecureRequests: boolean) {
   return [
@@ -20,12 +23,19 @@ function buildCsp(upgradeInsecureRequests: boolean) {
 }
 
 const nextConfig: NextConfig = {
+  basePath,
+  skipTrailingSlashRedirect: Boolean(basePath),
+  ...(standalone && {
+    output: "standalone",
+    outputFileTracingRoot: resolve(__dirname, "../.."),
+    serverExternalPackages: ["mysql2"],
+  }),
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: ["127.0.0.1"],
   outputFileTracingIncludes: { "/api/community": ["../../docs/ai-moderation.md"] },
   logging: {
-    incomingRequests: { ignore: [/\/api\/auth\/verify-email/, /\/api\/auth\/reset-password/, /^\/reset-password/] },
+    incomingRequests: { ignore: [/\/api\/auth\/verify-email/, /\/api\/auth\/reset-password/, /\/reset-password(?:[/?]|$)/] },
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
@@ -39,7 +49,7 @@ const nextConfig: NextConfig = {
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       { key: "X-DNS-Prefetch-Control", value: "off" },
-      ...(isHttpsBuild
+      ...(isHttpsBuild && !basePath
         ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
         : []),
     ];
@@ -57,7 +67,7 @@ const nextConfig: NextConfig = {
               has: [{ type: "header" as const, key: "x-forwarded-proto", value: "https" }],
               headers: [
                 { key: "Content-Security-Policy", value: buildCsp(true) },
-                { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+                ...(!basePath ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
               ],
             },
           ]),

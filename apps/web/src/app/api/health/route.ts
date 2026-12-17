@@ -10,8 +10,14 @@ export async function GET() {
     return Response.json({ status: "ok", mode: "demo" }, { status: 200, ...noCache });
   }
   try {
-    await getDatabase().query("SELECT 1");
-    return Response.json({ status: "ok", mode: "live", database: "ok" }, { status: 200, ...noCache });
+    const database = getDatabase();
+    const readiness = database.engine === "mariadb" ? "SELECT 1 FROM spill_identity_reveal_audit LIMIT 0" : "SELECT 1";
+    await database.query(readiness);
+    const release = process.env.SPILL_RELEASE;
+    return Response.json({ status: "ok", mode: "live", database: "ok" }, {
+      status: 200,
+      headers: { ...noCache.headers, ...(release ? { "X-Spill-Release": release } : {}) },
+    });
   } catch {
     return Response.json({ status: "unhealthy", mode: "live", database: "error" }, { status: 503, ...noCache });
   }

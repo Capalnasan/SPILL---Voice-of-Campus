@@ -56,114 +56,109 @@ function makeExcerpt(details: string): string {
   return `${base.trimEnd()}...`;
 }
 
+export function issuePeriodStart(period: "week" | "month", now = new Date()) {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), period === "month" ? 1 : now.getUTCDate()));
+  if (period === "week") start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
+  return start;
+}
+
 export async function buildCampusIssueReport(
   period: "week" | "month",
   sensitiveAccess: boolean,
 ): Promise<CampusIssueReport> {
   const db = getDatabase();
+  const now = new Date();
+  const currentStart = issuePeriodStart(period, now);
+  const previousStart = new Date(currentStart);
+  if (period === "week") previousStart.setUTCDate(previousStart.getUTCDate() - 7);
+  else previousStart.setUTCMonth(previousStart.getUTCMonth() - 1);
+  const previousEnd = new Date(Math.min(+currentStart, +previousStart + (+now - +currentStart)));
+  const currentWeek = issuePeriodStart("week", now);
+  const weekStarts = [3, 2, 1, 0].map((ago) => new Date(+currentWeek - ago * 7 * 86_400_000));
+  const dateLabel = db.engine === "mariadb" ? "DATE_FORMAT(w.week_start, '%Y-%m-%d')" : "to_char(w.week_start, 'YYYY-MM-DD')";
+  const endOfWeek = db.engine === "mariadb" ? "w.week_start + INTERVAL 1 WEEK" : "w.week_start + interval '1 week'";
+  const ageInHours = db.engine === "mariadb"
+    ? "TIMESTAMPDIFF(MICROSECOND, i.created_at, first_update.first_at) / 3600000000.0"
+    : "extract(epoch FROM (first_update.first_at - i.created_at)) / 3600.0";
 
   const [categoryResult, examplesResult, trendResult, improvementsResult, responseResult, feedCategoryResult] = await Promise.all([
     db.query<CategoryAggregateRow>(
-      `WITH bounds AS (
-        SELECT
-          date_trunc($1, now()) AS current_start,
-          date_trunc($1, now()) - CASE WHEN $1 = 'week' THEN interval '1 week' ELSE interval '1 month' END AS previous_start
-      ),
-      effective AS (
-        SELECT
-          current_start,
-          previous_start,
-          LEAST(current_start, previous_start + (now() - current_start)) AS previous_end
-        FROM bounds
-      )
-      SELECT
+      `SELECT
         i.category,
-        count(*) FILTER (WHERE i.created_at >= e.current_start)::int AS total,
-        count(*) FILTER (WHERE i.created_at >= e.current_start AND i.status = 'resolved')::int AS resolved,
-        count(*) FILTER (WHERE i.created_at >= e.current_start AND i.status IN ('submitted', 'in_review'))::int AS open,
-        count(*) FILTER (
-          WHERE i.created_at >= e.previous_start
-            AND i.created_at < e.previous_end
-        )::int AS previous_total
+        count(CASE WHEN i.created_at >= $1 THEN 1 END)::int AS total,
+        count(CASE WHEN i.created_at >= $1 AND i.status = 'resolved' THEN 1 END)::int AS resolved,
+        count(CASE WHEN i.created_at >= $1 AND i.status IN ('submitted', 'in_review') THEN 1 END)::int AS "open",
+        count(CASE WHEN i.created_at < $3 THEN 1 END)::int AS previous_total
       FROM spill_campus_issue i
-      CROSS JOIN effective e
-      WHERE ($2 OR NOT i.sensitive)
-        AND i.created_at >= e.previous_start
+      WHERE ($4 OR NOT i."sensitive")
+        AND i.created_at >= $2
       GROUP BY i.category`,
-      [period, sensitiveAccess],
+      [currentStart, previousStart, previousEnd, sensitiveAccess],
     ),
     db.query<ExampleRow>(
       `SELECT category, title, details, status
       FROM spill_campus_issue
-      WHERE created_at >= date_trunc($1, now())
-        AND NOT sensitive
+      WHERE created_at >= $1
+        AND NOT "sensitive"
       ORDER BY created_at DESC, id DESC
       LIMIT 5`,
-      [period],
+      [currentStart],
     ),
     db.query<WeeklyTrendRow>(
       `WITH weeks AS (
-        SELECT generate_series(
-          date_trunc('week', now()) - interval '3 weeks',
-          date_trunc('week', now()),
-          interval '1 week'
-        ) AS week_start
+        SELECT $1::timestamptz AS week_start UNION ALL SELECT $2::timestamptz
+        UNION ALL SELECT $3::timestamptz UNION ALL SELECT $4::timestamptz
       )
       SELECT
-        to_char(w.week_start, 'YYYY-MM-DD') AS week_start,
+        ${dateLabel} AS week_start,
         count(i.id)::int AS total,
-        count(i.id) FILTER (WHERE i.status = 'resolved')::int AS resolved
+        count(CASE WHEN i.status = 'resolved' THEN i.id END)::int AS resolved
       FROM weeks w
       LEFT JOIN spill_campus_issue i
         ON i.created_at >= w.week_start
-        AND i.created_at < w.week_start + interval '1 week'
-        AND ($1 OR NOT i.sensitive)
+        AND i.created_at < ${endOfWeek}
+        AND ($5 OR NOT i."sensitive")
       GROUP BY w.week_start
       ORDER BY w.week_start ASC`,
-      [sensitiveAccess],
+      [...weekStarts, sensitiveAccess],
     ),
     db.query<ImprovementRow>(
       `SELECT i.category, i.title, i.status, latest.note
       FROM spill_campus_issue i
-      CROSS JOIN LATERAL (
-        SELECT u.note
+      JOIN spill_campus_issue_update latest ON latest.id = (
+        SELECT u.id
         FROM spill_campus_issue_update u
         WHERE u.issue_id = i.id
         ORDER BY u.id DESC
         LIMIT 1
-      ) latest
-      WHERE i.updated_at >= date_trunc($1, now())
-        AND NOT i.sensitive
-        AND btrim(latest.note) <> ''
+      )
+      WHERE i.updated_at >= $1
+        AND NOT i."sensitive"
+        AND trim(latest.note) <> ''
       ORDER BY i.updated_at DESC, i.id DESC
       LIMIT 5`,
-      [period],
+      [currentStart],
     ),
     db.query<ResponseRow>(
-      `SELECT
-        round(
-          avg(extract(epoch FROM (first_update.first_at - i.created_at)) / 3600.0)::numeric,
-          1
-        )::float8 AS avg_response_hours
+      `SELECT round(avg(${ageInHours}), 1) AS avg_response_hours
       FROM spill_campus_issue i
-      CROSS JOIN LATERAL (
-        SELECT min(u.created_at) AS first_at
+      JOIN (
+        SELECT issue_id, min(u.created_at) AS first_at
         FROM spill_campus_issue_update u
-        WHERE u.issue_id = i.id
-      ) first_update
-      WHERE i.created_at >= date_trunc($1, now())
-        AND ($2 OR NOT i.sensitive)
-        AND first_update.first_at IS NOT NULL`,
-      [period, sensitiveAccess],
+        GROUP BY issue_id
+      ) first_update ON first_update.issue_id = i.id
+      WHERE i.created_at >= $1
+        AND ($2 OR NOT i."sensitive")`,
+      [currentStart, sensitiveAccess],
     ),
     db.query<FeedCategoryRow>(
       `SELECT category, count(*)::int AS count
       FROM spill_post
       WHERE deleted_at IS NULL
-        AND created_at >= date_trunc($1, now())
+        AND created_at >= $1
       GROUP BY category
       ORDER BY count DESC, category ASC`,
-      [period],
+      [currentStart],
     ),
   ]);
 
@@ -218,7 +213,8 @@ export async function buildCampusIssueReport(
     note: row.note.trim(),
   }));
 
-  const avgResponseHours = responseResult.rows[0]?.avg_response_hours ?? null;
+  const responseHours = responseResult.rows[0]?.avg_response_hours;
+  const avgResponseHours = responseHours == null ? null : Number(responseHours);
   const feedCategoryBreakdown = feedCategoryResult.rows.map((row) => ({
     category: row.category,
     label: postCategoryToTopic(row.category),

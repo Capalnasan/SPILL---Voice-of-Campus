@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -25,7 +26,7 @@ export function RecoveryForm({ reset, token, live, emailEnabled }: {
     try {
       const result = reset
         ? await authClient.resetPassword({ token, newPassword: String(form.get("password")) })
-        : await authClient.requestPasswordReset({ email: String(form.get("email")).trim(), redirectTo: `${window.location.origin}/reset-password` });
+        : await authClient.requestPasswordReset({ email: String(form.get("email")).trim(), redirectTo: `${window.location.origin}${appPath("/reset-password")}` });
       if (result.error) setError(reset ? "This reset link may have expired. Request a new link and try again." : "We couldn’t start the reset. Try again shortly.");
       else setDone(true);
     } catch {

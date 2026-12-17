@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,7 +23,7 @@ function formatDelta(delta: number) {
 }
 
 async function requestIssues<T>(query: URLSearchParams, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`/api/issues?${query}`, { signal });
+  const response = await fetch(appPath(`/api/issues?${query}`), { signal });
   if (!response.ok) throw new Error("Campus issues could not be loaded.");
   return response.json();
 }
@@ -312,7 +313,7 @@ export function IssuesView({
     setError("");
     setNotice("");
     try {
-      const response = await fetch("/api/issues", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      const response = await fetch(appPath("/api/issues"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
       if (!response.ok) {
         const result = await response.json();
         throw new Error(result.error?.message ?? "This change could not be saved.");

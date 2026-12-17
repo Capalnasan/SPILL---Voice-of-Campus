@@ -1,7 +1,7 @@
 import { issueCategories } from "@/lib/campus-issues";
 import { canModerate, canReviewSensitiveIssues, getSpillSession, isLiveMode, isSpillRequestOrigin } from "@/server/auth";
-import { getDatabase } from "@/server/db";
-import { buildCampusIssueReport } from "@/server/issue-reports";
+import { getDatabase, inTransaction } from "@/server/db";
+import { buildCampusIssueReport, issuePeriodStart } from "@/server/issue-reports";
 import { enforceHourlyLimit } from "@/server/rate-limit";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -44,21 +44,24 @@ export async function GET(request: Request) {
         return error(400, "INVALID_INPUT", "Choose a time period.");
       }
       const { rows } = await db.query(`SELECT category, count(*)::int AS total,
-        count(*) FILTER (WHERE status = 'resolved')::int AS resolved FROM spill_campus_issue
-        WHERE created_at >= date_trunc($1, now()) AND ($2 OR NOT sensitive) GROUP BY category ORDER BY category`, [period, sensitiveAccess]);
+        count(CASE WHEN status = 'resolved' THEN 1 END)::int AS resolved FROM spill_campus_issue
+        WHERE created_at >= $1 AND ($2 OR NOT "sensitive") GROUP BY category ORDER BY category`, [issuePeriodStart(period), sensitiveAccess]);
       return Response.json(rows, noCache);
     }
     const before = params.get("before");
-    const { rows } = await db.query(`SELECT i.id, i.title, i.details, i.category, i.sensitive, i.status, i.updated_at,
+    const updates = db.engine === "mariadb"
+      ? `JSON_ARRAYAGG(JSON_OBJECT('status', u.status, 'note', u.note, 'created_at',
+          DATE_FORMAT(u.created_at, '%Y-%m-%dT%H:%i:%s.%fZ')) ORDER BY u.id ASC)`
+      : `json_agg(json_build_object('status', u.status, 'note', u.note, 'created_at', u.created_at) ORDER BY u.id ASC)`;
+    const { rows } = await db.query<{ id: string }>(`SELECT i.id, i.title, i.details, i.category, i."sensitive", i.status, i.updated_at,
       (SELECT u.note FROM spill_campus_issue_update u WHERE u.issue_id = i.id ORDER BY u.id DESC LIMIT 1) AS latest_note,
       coalesce(
-        (SELECT json_agg(json_build_object('status', u.status, 'note', u.note, 'created_at', u.created_at) ORDER BY u.id ASC)
-         FROM spill_campus_issue_update u WHERE u.issue_id = i.id),
+        (SELECT ${updates} FROM spill_campus_issue_update u WHERE u.issue_id = i.id),
         '[]'::json
       ) AS updates
-      FROM spill_campus_issue i WHERE (($2::boolean AND ($4 OR NOT i.sensitive)) OR (NOT $2 AND i.reporter_id = $1))
+      FROM spill_campus_issue i WHERE (($2::boolean AND ($4 OR NOT i."sensitive")) OR (NOT $2 AND i.reporter_id = $1))
       AND ($3::uuid IS NULL OR (i.updated_at, i.id) < (SELECT updated_at, id FROM spill_campus_issue WHERE id = $3
-        AND (($2 AND ($4 OR NOT sensitive)) OR (NOT $2 AND reporter_id = $1))))
+        AND (($2 AND ($4 OR NOT "sensitive")) OR (NOT $2 AND reporter_id = $1))))
       ORDER BY i.updated_at DESC, i.id DESC LIMIT 26`, [session.user.id, moderatorDesk, before && uuid.test(before) ? before : null, sensitiveAccess]);
     return Response.json({ items: rows.slice(0, 25), nextCursor: rows.length > 25 ? rows[24].id : null }, noCache);
   } catch {
@@ -104,7 +107,7 @@ export async function POST(request: Request) {
         return error(400, "INVALID_INPUT", "Complete the title, category, and details.");
       }
       await db.query(
-        `INSERT INTO spill_campus_issue (reporter_id, category, title, details, sensitive)
+        `INSERT INTO spill_campus_issue (reporter_id, category, title, details, "sensitive")
          VALUES ($1, $2, $3, $4, $5)`,
         [session.user.id, body.category, title, details, body.sensitive],
       );
@@ -122,10 +125,16 @@ export async function POST(request: Request) {
       || expected === status || note.length > 500) {
       return error(400, "INVALID_INPUT", "Choose a different status and enter a note of up to 500 characters.");
     }
-    const { rowCount } = await db.query(`WITH changed AS (
-      UPDATE spill_campus_issue SET status = $3, updated_at = now() WHERE id = $1 AND status = $5 AND ($6 OR NOT sensitive) RETURNING id
-    ) INSERT INTO spill_campus_issue_update (issue_id, moderator_id, status, note) SELECT id, $2, $3, $4 FROM changed`,
-    [id, session.user.id, status, note, expected, canReviewSensitiveIssues(session.user)]);
+    const rowCount = await inTransaction(async (client) => {
+      const updated = await client.query(`UPDATE spill_campus_issue SET status = $2, updated_at = now()
+        WHERE id = $1 AND status = $3 AND ($4 OR NOT "sensitive")`,
+      [id, status, expected, canReviewSensitiveIssues(session.user)]);
+      if (updated.rowCount) {
+        await client.query(`INSERT INTO spill_campus_issue_update (issue_id, moderator_id, status, note)
+          VALUES ($1, $2, $3, $4)`, [id, session.user.id, status, note]);
+      }
+      return updated.rowCount;
+    });
     return rowCount ? new Response(null, { status: 204 }) : error(409, "CONFLICT", "This issue changed. Refresh the list and try again.");
   } catch {
     return error(503, "UNAVAILABLE", "The change could not be saved. Try again shortly.");

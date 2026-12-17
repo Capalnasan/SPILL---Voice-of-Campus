@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   canAccessModerationDesk,
   canApproveReveal,
@@ -11,7 +12,7 @@ import {
 } from "@/server/auth";
 import { loadCommunity } from "@/server/community";
 import { listModeration, reviewReport, type ModerationAction, type ModerationQueueStatus } from "@/server/moderation";
-import { getDatabase } from "@/server/db";
+import { getDatabase, inTransaction } from "@/server/db";
 import { processPostImage } from "@/server/post-image";
 import { reviewPublication } from "@/server/publication-review";
 import { enforceHourlyLimit } from "@/server/rate-limit";
@@ -175,11 +176,12 @@ export async function POST(request: Request) {
       if (body.image !== undefined && !image) return error(400, "INVALID_IMAGE", "Choose a still JPG, PNG, or WebP up to 512 KB and 10 megapixels.");
       const review = await checkPublication({ surface: "public_post", content, contentNote: note, pollOptions: options, image });
       if (!review.ok) return review.response;
-      await db.query(`WITH added AS (
-          INSERT INTO spill_post (author_id, content, anonymous, content_note, poll_options, category)
-          VALUES ($1, $2, $3, $4, $5, $7) RETURNING id
-        ) INSERT INTO spill_post_image (post_id, bytes) SELECT id, $6 FROM added WHERE $6::bytea IS NOT NULL`,
-      [viewer, content, body.anonymous, note || null, options, image, review.category]);
+      await inTransaction(async (client) => {
+        const id = randomUUID();
+        await client.query(`INSERT INTO spill_post (id, author_id, content, anonymous, content_note, poll_options, category)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)`, [id, viewer, content, body.anonymous, note || null, options, review.category]);
+        if (image) await client.query("INSERT INTO spill_post_image (post_id, bytes) VALUES ($1, $2)", [id, image]);
+      });
       return new Response(null, { status: 204 });
     }
 
@@ -402,8 +404,8 @@ export async function POST(request: Request) {
         await db.query(`INSERT INTO spill_follow (follower_id, author_id) SELECT $1, id FROM "user"
           WHERE name = $2 ON CONFLICT DO NOTHING`, [viewer, handle]);
       } else {
-        await db.query(`DELETE FROM spill_follow f USING "user" u
-          WHERE f.author_id = u.id AND f.follower_id = $1 AND u.name = $2`, [viewer, handle]);
+        await db.query(`DELETE FROM spill_follow WHERE follower_id = $1 AND author_id IN
+          (SELECT id FROM "user" WHERE name = $2)`, [viewer, handle]);
       }
       return new Response(null, { status: 204 });
     }
@@ -446,21 +448,23 @@ export async function POST(request: Request) {
         if (!replyContext) return missing();
         const review = await checkPublication({ surface: "public_reply", content, replyContext });
         if (!review.ok) return review.response;
-        const { rowCount } = await db.query(`
-          WITH added AS (
-            INSERT INTO spill_reply (author_id, post_id, content, parent_id)
-            SELECT $1, p.id, $3, $4 FROM spill_post p WHERE p.id = $2 AND p.deleted_at IS NULL AND p.content = $5
+        const rowCount = await inTransaction(async (client) => {
+          const id = randomUUID();
+          const inserted = await client.query(`
+            INSERT INTO spill_reply (author_id, post_id, content, parent_id, id)
+            SELECT $1, p.id, $3, $4, $7 FROM spill_post p WHERE p.id = $2 AND p.deleted_at IS NULL AND p.content = $5
             AND ($4::uuid IS NULL OR EXISTS (
               SELECT 1 FROM spill_reply r WHERE r.id = $4 AND r.post_id = p.id AND r.deleted_at IS NULL AND r.content = $6
-            ))
-            RETURNING id, post_id, parent_id
-          ), notified AS (
-            INSERT INTO spill_notification (user_id, actor_id, post_id, reply_id, kind)
-            SELECT p.author_id, $1, a.post_id, a.id, 'reply' FROM added a JOIN spill_post p ON p.id = a.post_id
-            WHERE p.author_id <> $1 AND NOT EXISTS (SELECT 1 FROM spill_preference f WHERE f.user_id = p.author_id AND NOT f.reply_notifications)
-            ON CONFLICT DO NOTHING
-          ) SELECT id FROM added
-        `, [viewer, postId, content, parent, replyContext.post_text, replyContext.parent_text]);
+            ))`, [viewer, postId, content, parent, replyContext.post_text, replyContext.parent_text, id]);
+          if (inserted.rowCount) {
+            await client.query(`INSERT INTO spill_notification (user_id, actor_id, post_id, reply_id, kind)
+              SELECT p.author_id, $1, p.id, $3, 'reply' FROM spill_post p
+              WHERE p.id = $2 AND p.author_id <> $1
+                AND NOT EXISTS (SELECT 1 FROM spill_preference f WHERE f.user_id = p.author_id AND NOT f.reply_notifications)
+              ON CONFLICT DO NOTHING`, [viewer, postId, id]);
+          }
+          return inserted.rowCount;
+        });
         if (!rowCount) return error(409, "CONVERSATION_CHANGED", "The conversation changed while your reply was being checked. Review the thread and try again.");
         break;
       }
@@ -474,13 +478,17 @@ export async function POST(request: Request) {
       case "reaction": {
         if (typeof body.enabled !== "boolean") return invalid();
         if (body.enabled) {
-          await db.query(`WITH added AS (
-            INSERT INTO spill_post_reaction (user_id, post_id) SELECT $1, id FROM spill_post
-            WHERE id = $2 AND deleted_at IS NULL ON CONFLICT DO NOTHING RETURNING post_id
-          ) INSERT INTO spill_notification (user_id, actor_id, post_id, kind)
-            SELECT p.author_id, $1, a.post_id, 'like' FROM added a JOIN spill_post p ON p.id = a.post_id
-            WHERE p.author_id <> $1 AND NOT EXISTS (SELECT 1 FROM spill_preference f WHERE f.user_id = p.author_id AND NOT f.reaction_notifications)
-            ON CONFLICT DO NOTHING`, [viewer, postId]);
+          await inTransaction(async (client) => {
+            const inserted = await client.query(`INSERT INTO spill_post_reaction (user_id, post_id) SELECT $1, id FROM spill_post
+              WHERE id = $2 AND deleted_at IS NULL ON CONFLICT DO NOTHING`, [viewer, postId]);
+            if (inserted.rowCount) {
+              await client.query(`INSERT INTO spill_notification (user_id, actor_id, post_id, kind)
+                SELECT p.author_id, $1, p.id, 'like' FROM spill_post p
+                WHERE p.id = $2 AND p.author_id <> $1
+                  AND NOT EXISTS (SELECT 1 FROM spill_preference f WHERE f.user_id = p.author_id AND NOT f.reaction_notifications)
+                ON CONFLICT DO NOTHING`, [viewer, postId]);
+            }
+          });
         } else {
           await db.query(`DELETE FROM spill_post_reaction WHERE user_id = $1 AND post_id = $2`, [viewer, postId]);
         }
@@ -493,8 +501,8 @@ export async function POST(request: Request) {
             FROM spill_reply r JOIN spill_post p ON p.id = r.post_id WHERE p.id = $2 AND r.id = $3
             AND p.deleted_at IS NULL AND r.deleted_at IS NULL ON CONFLICT DO NOTHING`, [viewer, postId, body.replyId]);
         } else {
-          await db.query(`DELETE FROM spill_reply_reaction l USING spill_reply r
-            WHERE l.user_id = $1 AND r.post_id = $2 AND r.id = $3 AND r.id = l.reply_id`, [viewer, postId, body.replyId]);
+          await db.query(`DELETE FROM spill_reply_reaction WHERE user_id = $1 AND reply_id IN
+            (SELECT id FROM spill_reply WHERE post_id = $2 AND id = $3)`, [viewer, postId, body.replyId]);
         }
         break;
       }
@@ -511,8 +519,8 @@ export async function POST(request: Request) {
       case "vote": {
         const option = body.option;
         if (typeof option !== "number" || !Number.isInteger(option) || option < 0 || option > 3) return invalid();
-        await db.query(`INSERT INTO spill_vote (user_id, post_id, option_index) SELECT $1, id, $3 FROM spill_post
-          WHERE id = $2 AND deleted_at IS NULL AND cardinality(poll_options) > $3 ON CONFLICT DO NOTHING`, [viewer, postId, option]);
+        await db.query(`INSERT INTO spill_vote (user_id, post_id, option_index) SELECT $1, id, $3::smallint FROM spill_post
+          WHERE id = $2 AND deleted_at IS NULL AND cardinality(poll_options) > $3::smallint ON CONFLICT DO NOTHING`, [viewer, postId, option]);
         break;
       }
       case "report": {

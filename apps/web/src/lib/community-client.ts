@@ -1,3 +1,4 @@
+import { appPath } from "@/lib/app-path";
 export type PublicationError = {
   ok: false;
   message: string;
@@ -21,7 +22,7 @@ export class CommunityError extends Error {
 }
 
 export async function changeCommunity(change: Record<string, unknown>) {
-  const response = await fetch("/api/community", {
+  const response = await fetch(appPath("/api/community"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(change),

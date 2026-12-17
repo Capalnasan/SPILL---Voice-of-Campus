@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import { useDeferredValue, useEffect, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -71,7 +72,7 @@ type Queue = {
 };
 
 async function postReveal(payload: Record<string, unknown>): Promise<unknown> {
-  const response = await fetch("/api/reveal", {
+  const response = await fetch(appPath("/api/reveal"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -87,7 +88,7 @@ async function postReveal(payload: Record<string, unknown>): Promise<unknown> {
 async function fetchQueue(tab: QueueTab, query: string, before?: string, signal?: AbortSignal): Promise<Queue> {
   const params = new URLSearchParams({ moderation: "1", status: tab, q: query });
   if (before) params.set("before", before);
-  const response = await fetch(`/api/community?${params}`, { signal });
+  const response = await fetch(appPath(`/api/community?${params}`), { signal });
   if (!response.ok) throw new Error("The moderation queue could not be loaded.");
   return response.json();
 }

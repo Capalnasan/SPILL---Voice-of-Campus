@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { after } from "next/server";
 import { getDatabase } from "./db";
+import { appBasePath, appPath } from "@/lib/app-path";
+import { isAllowedEmailDomain } from "@/lib/email-domains";
 
 export function isLiveMode() {
   return process.env.SPILL_MODE === "live" || process.env.VERCEL_ENV === "production";
@@ -99,7 +101,8 @@ function sendAccountEmail(to: string, subject: string, text: string) {
       const headers = { "Content-Type": "application/json", ...(!local && { Authorization: `Bearer ${process.env.RESEND_API_KEY}` }) };
       const content = local ? { From: { Email: "mail@spill.test", Name: "Spill" }, To: [{ Email: to }], Subject: subject, Text: text }
         : { from: process.env.SPILL_EMAIL_FROM, to, subject, text };
-      const response = await fetch(local ? "http://127.0.0.1:8025/api/v1/send" : "https://api.resend.com/emails", {
+      const mailpitHost = process.env.SPILL_MAILPIT_HOST === "mailpit" ? "mailpit" : "127.0.0.1";
+      const response = await fetch(local ? `http://${mailpitHost}:8025/api/v1/send` : "https://api.resend.com/emails", {
         method: "POST",
         headers,
         body: JSON.stringify(content),
@@ -131,9 +134,10 @@ function createAuth() {
     .filter(Boolean);
   return betterAuth({
     appName: "Spill",
-    baseURL: allowedHosts.length ? { allowedHosts, protocol: "http" } : baseURL.trim(),
+    baseURL: allowedHosts.length ? { allowedHosts, protocol: "http" } : appBasePath ? new URL(baseURL).origin : baseURL.trim(),
+    basePath: appPath("/api/auth"),
     secret,
-    database: getDatabase(),
+    database: getDatabase().authDatabase,
     databaseHooks: {
       session: { create: { before: async (session) => {
         if (await restrictedAccount(session.userId)) {
@@ -142,8 +146,7 @@ function createAuth() {
       } } },
       user: {
         create: { before: async (user) => {
-          const domains = allowedEmailDomains();
-          if (domains.length && !domains.includes(user.email.split("@").at(-1)?.toLowerCase() ?? "")) {
+          if (!isAllowedEmailDomain(user.email, allowedEmailDomains())) {
             throw new APIError("BAD_REQUEST", { code: "CAMPUS_EMAIL_REQUIRED", message: "Use an approved campus email address." });
           }
           const name = user.name.trim().toLowerCase();
@@ -154,6 +157,9 @@ function createAuth() {
         } },
         update: { before: async (user) => {
           if (user.name !== undefined) throw new APIError("BAD_REQUEST", { message: "This pseudonym is fixed." });
+          if (user.email !== undefined && !isAllowedEmailDomain(user.email, allowedEmailDomains())) {
+            throw new APIError("BAD_REQUEST", { code: "CAMPUS_EMAIL_REQUIRED", message: "Use an approved campus email address." });
+          }
         } },
       },
     },
@@ -179,16 +185,18 @@ function createAuth() {
         },
       },
     }),
-    ...(ipHeader || trustedProxies.length
-      ? {
-          advanced: {
-            ipAddress: {
-              ...(ipHeader ? { ipAddressHeaders: [ipHeader] } : {}),
-              ...(trustedProxies.length ? { trustedProxies } : {}),
-            },
-          },
-        }
-      : {}),
+    advanced: {
+      ...(appBasePath && {
+        cookiePrefix: "spill",
+        defaultCookieAttributes: { path: appBasePath },
+      }),
+      ...(ipHeader || trustedProxies.length ? {
+        ipAddress: {
+          ...(ipHeader ? { ipAddressHeaders: [ipHeader] } : {}),
+          ...(trustedProxies.length ? { trustedProxies } : {}),
+        },
+      } : {}),
+    },
     rateLimit: { enabled: true, storage: "database" },
   });
 }

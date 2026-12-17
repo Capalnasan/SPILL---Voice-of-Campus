@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
+import { createPool } from "mysql2/promise";
 import sharp from "sharp";
 import { chromium, expect } from "@playwright/test";
 
@@ -13,13 +14,27 @@ try { process.loadEnvFile(new URL("../.env.local", import.meta.url)); } catch (e
   if (error.code !== "ENOENT") throw error;
 }
 const adminUrl = process.env.DATABASE_URL ?? "postgresql://spill:spill-local@127.0.0.1:55432/spill";
-assert.match(adminUrl, /^postgres(?:ql)?:\/\/[^/]+@(127\.0\.0\.1|localhost)(:\d+)?\//, "Live tests require local PostgreSQL.");
+const adminAddress = new URL(adminUrl);
+assert(["postgres:", "postgresql:", "mysql:"].includes(adminAddress.protocol)
+  && ["127.0.0.1", "localhost"].includes(adminAddress.hostname), "Live tests require a local database.");
+const maria = adminAddress.protocol === "mysql:";
 const suffix = randomBytes(5).toString("hex");
 const databaseName = `spill_test_${suffix}`;
 const testUrl = new URL(adminUrl);
 testUrl.pathname = `/${databaseName}`;
-const admin = new pg.Pool({ connectionString: adminUrl });
-const origin = "http://127.0.0.1:3199";
+function openTestPool(connectionString) {
+  if (!maria) return new pg.Pool({ connectionString });
+  const pool = createPool(connectionString);
+  return {
+    query: async (sql, values) => ({ rows: (await pool.query(sql, values))[0] }),
+    end: () => pool.end(),
+  };
+}
+const admin = openTestPool(adminUrl);
+const databaseIdentifier = maria ? `\`${databaseName}\`` : `"${databaseName}"`;
+const port = Number(process.env.SPILL_TEST_PORT ?? 3199);
+assert(Number.isInteger(port) && port > 0 && port <= 65535, "Invalid local test port.");
+const origin = `http://127.0.0.1:${port}`;
 const mail = "http://127.0.0.1:8025/api/v1";
 const password = "Spill-local-browser-test-2026!";
 const moderatorEmail = `moderator-${suffix}@spill.test`;
@@ -102,14 +117,14 @@ async function community(context, params = "") {
 
 try {
   assert((await fetch("http://127.0.0.1:8025/readyz")).ok, "Start Mailpit before running live tests.");
-  await admin.query(`CREATE DATABASE "${databaseName}"`);
+  await admin.query(`CREATE DATABASE ${databaseIdentifier}`);
   databaseCreated = true;
   const child = node(["scripts/migrate.mjs"]);
   const code = await new Promise((resolve, reject) => { child.once("exit", resolve); child.once("error", reject); });
   assert.equal(code, 0, "Disposable database migration failed.");
   const require = createRequire(import.meta.url);
   server = node(["--import", new URL("./mock-publication-provider.mjs", import.meta.url).href,
-    require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", "3199"]);
+    require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", String(port)]);
   await until(() => fetch(`${origin}/api/auth/ok`).then((response) => response.ok).catch(() => false), "the live app");
   const healthResponse = await fetch(`${origin}/api/health`);
   assert.equal(healthResponse.status, 200);
@@ -122,7 +137,7 @@ try {
   const reviewer = await register("reviewer", reviewerEmail);
   const keyholder3 = await register("keyholder3", keyholder3Email);
   const plainMod = await register("plainmod", plainModEmail);
-  testDatabase = new pg.Pool({ connectionString: testUrl.href });
+  testDatabase = openTestPool(testUrl.href);
 
   const blockedDraft = "The boy from room 406 is cute.";
   const vagueDraft = "The teacher is very rude and unpolite with the students.";
@@ -299,9 +314,16 @@ try {
   assert.equal((await signIn()).status(), 200);
 
   await change(member, { action: "bookmark", postId: post.id, enabled: true });
-  const { rows: [viewer] } = await testDatabase.query(`SELECT id FROM "user" WHERE email = $1`, [credentials.email]);
-  await testDatabase.query(`INSERT INTO spill_post (author_id, content, anonymous)
-    SELECT $1, 'New spill ' || seq, false FROM generate_series(1, 29) seq`, [viewer.id]);
+  const { rows: [viewer] } = await testDatabase.query(
+    maria ? "SELECT id FROM \`user\` WHERE email = ?" : 'SELECT id FROM "user" WHERE email = $1', [credentials.email],
+  );
+  if (maria) {
+    await testDatabase.query("INSERT INTO spill_post (author_id, content, anonymous) VALUES ?",
+      [Array.from({ length: 29 }, (_, index) => [viewer.id, `New spill ${index + 1}`, false])]);
+  } else {
+    await testDatabase.query(`INSERT INTO spill_post (author_id, content, anonymous)
+      SELECT $1, 'New spill ' || seq, false FROM generate_series(1, 29) seq`, [viewer.id]);
+  }
   const first = await community(member);
   assert.equal(first.posts.length, 25);
   assert(first.cursors.posts);
@@ -404,6 +426,15 @@ try {
   assert.equal(categorizedFeed.posts.length, 1);
   assert.equal(categorizedFeed.posts[0].topic, "infrastructure");
   assert(categorizedFeed.topics.some((item) => item.category === "infrastructure" && item.count >= 1));
+  await change(author, { action: "createPost", content: "Library study hours poll", anonymous: true, pollOptions: ["Morning", "Evening"] });
+  const pollPost = (await community(reviewer, "?q=Library+study+hours+poll")).posts[0];
+  assert.deepEqual(pollPost.poll.options.map((option) => option.label), ["Morning", "Evening"]);
+  await change(reviewer, { action: "vote", postId: pollPost.id, option: 1 });
+  await change(reviewer, { action: "vote", postId: pollPost.id, option: 0 });
+  const poll = (await community(reviewer, "?q=Library+study+hours+poll")).posts[0].poll;
+  assert.equal(poll.selectedOption, 1);
+  assert.equal(poll.votes, 1);
+  assert.deepEqual(poll.options.map((option) => option.votes), [0, 1]);
   await change(author, { action: "createPost", content: "Limit check", anonymous: true });
   await testDatabase.query(`UPDATE spill_write_limit SET attempts = 20 WHERE action = 'createPost'`);
   await change(author, { action: "createPost", content: "Must be throttled", anonymous: true }, 429);
@@ -428,7 +459,7 @@ try {
       await exited;
     }
     await testDatabase?.end();
-    if (databaseCreated) await admin.query(`DROP DATABASE "${databaseName}" WITH (FORCE)`);
+    if (databaseCreated) await admin.query(`DROP DATABASE ${databaseIdentifier}${maria ? "" : " WITH (FORCE)"}`);
   } finally {
     await admin.end();
     if (messageIds.length) await fetch(`${mail}/messages`, {

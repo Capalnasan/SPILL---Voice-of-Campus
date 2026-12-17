@@ -1,5 +1,5 @@
-import type { PoolClient } from "pg";
-import { getDatabase } from "./db";
+import { appPath } from "@/lib/app-path";
+import { getDatabase, type DatabaseConnection } from "./db";
 import { relativeTime } from "./community";
 import { countPendingReveals, listRevealForReports, type RevealRequestView } from "./reveal";
 
@@ -82,6 +82,11 @@ export async function listModeration(
   const protectedEmails = (revealViewer?.protectedEmails ?? []).map((email) => email.toLowerCase());
   const db = getDatabase();
   const isReveals = status === "reveals";
+  const history = db.engine === "mariadb"
+    ? `JSON_ARRAYAGG(JSON_OBJECT('action', e.action, 'date', DATE_FORMAT(e.created_at, '%Y-%m-%dT%H:%i:%s.%fZ'),
+        'moderator', coalesce(mod_u.name, 'moderator'), 'note', e.note) ORDER BY e.id DESC)`
+    : `json_agg(json_build_object('action', e.action, 'date', e.created_at, 'moderator', coalesce(mod_u.name, 'moderator'),
+        'note', e.note) ORDER BY e.id DESC)`;
 
   const baseSelect = `
     SELECT r.id, r.status, r.reason, r.created_at,
@@ -127,33 +132,21 @@ export async function listModeration(
             OR (r.post_id IS NOT NULL AND r.reply_id IS NULL AND r2.post_id = r.post_id AND r2.reply_id IS NULL)
           )
       ) AS report_count,
-      coalesce(history.actions, '[]'::json) AS history
+      coalesce((SELECT ${history} FROM spill_moderation_event e
+        LEFT JOIN "user" mod_u ON mod_u.id = e.moderator_id WHERE e.report_id = r.id), '[]'::json) AS history
     FROM spill_report r
     LEFT JOIN spill_post post ON post.id = r.post_id
     LEFT JOIN spill_reply reply ON reply.id = r.reply_id
     JOIN "user" owner ON owner.id = coalesce(r.account_id, reply.author_id, post.author_id)
     LEFT JOIN spill_account_status restriction ON restriction.user_id = r.account_id
     LEFT JOIN spill_account_status post_restriction ON post_restriction.user_id = post.author_id
-    ${isReveals ? `JOIN LATERAL (
-      SELECT req.status, req.created_at
+    ${isReveals ? `JOIN spill_identity_reveal_request latest_reveal ON latest_reveal.id = (
+      SELECT req.id
       FROM spill_identity_reveal_request req
       WHERE req.report_id = r.id
       ORDER BY req.created_at DESC, req.id DESC
       LIMIT 1
-    ) latest_reveal ON true` : ""}
-    LEFT JOIN LATERAL (
-      SELECT json_agg(
-        json_build_object(
-          'action', e.action,
-          'date', e.created_at,
-          'moderator', coalesce(mod_u.name, 'moderator'),
-          'note', e.note
-        ) ORDER BY e.id DESC
-      ) AS actions
-      FROM spill_moderation_event e
-      LEFT JOIN "user" mod_u ON mod_u.id = e.moderator_id
-      WHERE e.report_id = r.id
-    ) history ON true`;
+    )` : ""}`;
 
   const mainPromise = isReveals
     ? db.query<ModerationRow>(
@@ -297,7 +290,7 @@ export async function listModeration(
       target: row.target,
       anonymousPost: Boolean(row.anonymous_post),
       postId: row.post_id ?? null,
-      image: row.has_image && row.post_id ? `/api/media/${row.post_id}` : null,
+      image: row.has_image && row.post_id ? appPath(`/api/media/${row.post_id}`) : null,
       contentNote: row.content_note ?? null,
       pollOptions: Array.isArray(row.poll_options) ? row.poll_options : null,
       parentPostContent: row.parent_post_content ?? null,
@@ -324,7 +317,7 @@ export async function listModeration(
 }
 
 async function logModerationEvents(
-  client: PoolClient,
+  client: DatabaseConnection,
   reportIds: string[],
   moderatorId: string,
   action: ModerationAction,
@@ -339,7 +332,7 @@ async function logModerationEvents(
 }
 
 async function insertSafetyNotifications(
-  client: PoolClient,
+  client: DatabaseConnection,
   userIds: string[],
   moderatorId: string,
   postId: string | null,
@@ -373,6 +366,34 @@ type ReportLockRow = {
   reply_author_id: string | null;
   reveal_approved: boolean;
 };
+
+async function resolveReports(
+  client: DatabaseConnection,
+  field: "account_id" | "reply_id" | "post_id",
+  targetId: string,
+  moderatorId: string,
+) {
+  const { rows } = await client.query<{ id: string; reporter_id: string }>(
+    `SELECT id, reporter_id FROM spill_report WHERE ${field} = $1 AND status = 'open'
+      ${field === "post_id" ? "AND reply_id IS NULL" : ""} FOR UPDATE`, [targetId],
+  );
+  if (rows.length) {
+    await client.query(`UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
+      WHERE id = ANY($1::uuid[])`, [rows.map((row) => row.id), moderatorId]);
+  }
+  return rows;
+}
+
+async function suspendAccount(client: DatabaseConnection, userId: string, reportId: string) {
+  const inserted = await client.query(
+    `INSERT INTO spill_account_status (user_id, suspended_by_report) VALUES ($1, $2)
+      ON CONFLICT (user_id) DO NOTHING`, [userId, reportId],
+  );
+  if (inserted.rowCount) return true;
+  const updated = await client.query(`UPDATE spill_account_status SET suspended_by_report = $2
+    WHERE user_id = $1 AND deleted_at IS NULL AND suspended_by_report IS NULL`, [userId, reportId]);
+  return Boolean(updated.rowCount);
+}
 
 export async function reviewReport(
   reportId: string,
@@ -458,21 +479,9 @@ export async function reviewReport(
         return false;
       }
 
-      const resolved = report.reply_id
-        ? await client.query<{ id: string; reporter_id: string }>(
-            `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-             WHERE reply_id = $1 AND status = 'open'
-             RETURNING id, reporter_id`,
-            [report.reply_id, moderator],
-          )
-        : await client.query<{ id: string; reporter_id: string }>(
-            `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-             WHERE post_id = $1 AND reply_id IS NULL AND status = 'open'
-             RETURNING id, reporter_id`,
-            [report.post_id, moderator],
-          );
+      const resolved = await resolveReports(client, report.reply_id ? "reply_id" : "post_id", targetId, moderator);
 
-      const resolvedIds = resolved.rows.map((row) => row.id);
+      const resolvedIds = resolved.map((row) => row.id);
       await logModerationEvents(client, resolvedIds, moderator, "remove", cleanedNote);
 
       const authorId = report.reply_id ? report.reply_author_id : report.post_author_id;
@@ -485,7 +494,7 @@ export async function reviewReport(
         await insertSafetyNotifications(client, [authorId], moderator, report.post_id, authorMsg, targetHref);
       }
 
-      const reporterIds = resolved.rows
+      const reporterIds = resolved
         .map((row) => row.reporter_id)
         .filter((id) => id !== authorId);
       await insertSafetyNotifications(
@@ -512,30 +521,13 @@ export async function reviewReport(
         return false;
       }
 
-      const resolved = report.account_id
-        ? await client.query<{ id: string }>(
-            `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-             WHERE account_id = $1 AND status = 'open'
-             RETURNING id`,
-            [report.account_id, moderator],
-          )
-        : report.reply_id
-          ? await client.query<{ id: string }>(
-              `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-               WHERE reply_id = $1 AND status = 'open'
-               RETURNING id`,
-              [report.reply_id, moderator],
-            )
-          : await client.query<{ id: string }>(
-              `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-               WHERE post_id = $1 AND reply_id IS NULL AND status = 'open'
-               RETURNING id`,
-              [report.post_id, moderator],
-            );
+      const field = report.account_id ? "account_id" : report.reply_id ? "reply_id" : "post_id";
+      const targetId = report.account_id ?? report.reply_id ?? report.post_id;
+      const resolved = targetId ? await resolveReports(client, field, targetId, moderator) : [];
 
       await logModerationEvents(
         client,
-        resolved.rows.map((row) => row.id),
+        resolved.map((row) => row.id),
         moderator,
         "warn",
         cleanedNote,
@@ -560,33 +552,22 @@ export async function reviewReport(
           await client.query("ROLLBACK");
           return false;
         }
-        const result = await client.query(
-          `INSERT INTO spill_account_status (user_id, suspended_by_report) VALUES ($1, $2)
-           ON CONFLICT (user_id) DO UPDATE SET suspended_by_report = EXCLUDED.suspended_by_report
-           WHERE spill_account_status.deleted_at IS NULL AND spill_account_status.suspended_by_report IS NULL`,
-          [report.account_id, reportId],
-        );
-        if (!result.rowCount) {
+        if (!(await suspendAccount(client, report.account_id, reportId))) {
           await client.query("ROLLBACK");
           return false;
         }
         await client.query(`DELETE FROM "session" WHERE "userId" = $1`, [report.account_id]);
-        const resolved = await client.query<{ id: string; reporter_id: string }>(
-          `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-           WHERE account_id = $1 AND status = 'open'
-           RETURNING id, reporter_id`,
-          [report.account_id, moderator],
-        );
+        const resolved = await resolveReports(client, "account_id", report.account_id, moderator);
         await logModerationEvents(
           client,
-          resolved.rows.map((row) => row.id),
+          resolved.map((row) => row.id),
           moderator,
           "suspend",
           cleanedNote,
         );
         await insertSafetyNotifications(
           client,
-          resolved.rows.map((row) => row.reporter_id),
+          resolved.map((row) => row.reporter_id),
           moderator,
           null,
           "Action was taken on an account you reported. Thank you for helping keep Spill safe.",
@@ -604,30 +585,19 @@ export async function reviewReport(
           await client.query("ROLLBACK");
           return false;
         }
-        const result = await client.query(
-          `INSERT INTO spill_account_status (user_id, suspended_by_report) VALUES ($1, $2)
-           ON CONFLICT (user_id) DO UPDATE SET suspended_by_report = EXCLUDED.suspended_by_report
-           WHERE spill_account_status.deleted_at IS NULL AND spill_account_status.suspended_by_report IS NULL`,
-          [report.post_author_id, reportId],
-        );
-        if (!result.rowCount) {
+        if (!(await suspendAccount(client, report.post_author_id, reportId))) {
           await client.query("ROLLBACK");
           return false;
         }
         await client.query(`DELETE FROM "session" WHERE "userId" = $1`, [report.post_author_id]);
-        const resolved = await client.query<{ id: string; reporter_id: string }>(
-          `UPDATE spill_report SET status = 'resolved', reviewer_id = $2, reviewed_at = now()
-           WHERE post_id = $1 AND reply_id IS NULL AND status = 'open'
-           RETURNING id, reporter_id`,
-          [report.post_id, moderator],
-        );
-        const resolvedIds = resolved.rows.map((row) => row.id);
+        const resolved = await resolveReports(client, "post_id", report.post_id!, moderator);
+        const resolvedIds = resolved.map((row) => row.id);
         const eventReportIds = resolvedIds.includes(reportId) ? resolvedIds : [reportId, ...resolvedIds];
         await logModerationEvents(client, eventReportIds, moderator, "suspend", cleanedNote);
-        if (resolved.rows.length > 0) {
+        if (resolved.length > 0) {
           await insertSafetyNotifications(
             client,
-            resolved.rows.map((row) => row.reporter_id),
+            resolved.map((row) => row.reporter_id),
             moderator,
             report.post_id,
             "Action was taken on content you reported. Thank you for helping keep Spill safe.",

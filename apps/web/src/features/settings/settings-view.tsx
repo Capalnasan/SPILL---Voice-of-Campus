@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { Bell, ChevronRight, EyeOff, Shield, UserRound } from "lucide-react";
@@ -37,7 +38,7 @@ export function SettingsView() {
     try {
       const password = new FormData(event.currentTarget).get("password");
       await changeCommunity({ action: "deleteAccount", password });
-      window.location.assign(new URL("/", window.location.origin).href);
+      window.location.assign(new URL(appPath("/"), window.location.origin).href);
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "Couldn’t delete the account.");
       setDeleting(false);
@@ -49,7 +50,7 @@ export function SettingsView() {
       const { error } = await authClient.signOut();
       if (error) throw new Error(error.message);
       // Reload the app so previously cached authenticated routes are cleared.
-      window.location.assign(new URL("/", window.location.origin).href);
+      window.location.assign(new URL(appPath("/"), window.location.origin).href);
     } catch { showNotice("Couldn’t log out. Try again."); }
   }
 

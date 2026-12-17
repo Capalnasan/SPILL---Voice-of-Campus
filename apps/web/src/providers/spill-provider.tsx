@@ -1,5 +1,6 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import {
   createContext,
   useCallback,
@@ -298,7 +299,7 @@ export function SpillProvider({ children, viewer }: { children: ReactNode; viewe
     if (pathname === "/feed" && activeTab === "following") params.set("scope", "following");
     if ((pathname === "/feed" || pathname === "/explore") && deferredSearch) params.set("q", deferredSearch);
     if (pathname === "/explore" && activeTopicFilter) params.set("category", activeTopicFilter);
-    const endpoint = `/api/community?${params}`;
+    const endpoint = appPath(`/api/community?${params}`);
     activeEndpoint.current = endpoint;
     const frame = window.requestAnimationFrame(() => {
       loadedPages.current = { posts: 1, replies: 1, activity: 1 };

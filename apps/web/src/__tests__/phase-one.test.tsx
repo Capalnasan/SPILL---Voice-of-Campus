@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { validate } from "@/app/(auth)/auth-form";
+import { isAllowedEmailDomain } from "@/lib/email-domains";
 import { ComposerModal } from "@/components/app/composer-modal";
 import { PostCard } from "@/components/app/post-card";
 import { ActivityView } from "@/features/activity/activity-view";
@@ -46,6 +47,17 @@ describe("Phase 1 frontend interactions", () => {
     expect(errors.email).toBeDefined();
     expect(errors.password).toBeDefined();
     expect(errors.agreed).toBeDefined();
+  });
+
+  it("accepts UPT email domains and rejects deceptive domain suffixes", () => {
+    const allowed = ["upt.ro", "*.upt.ro"];
+    for (const email of ["user@upt.ro", "user@student.upt.ro", "user@cs.student.UPT.RO"]) {
+      expect(isAllowedEmailDomain(email, allowed)).toBe(true);
+    }
+    for (const email of ["user@gmail.com", "user@fakeupt.ro", "user@upt.ro.example.com", "user@.upt.ro", "user@x..upt.ro"]) {
+      expect(isAllowedEmailDomain(email, allowed)).toBe(false);
+    }
+    expect(validate({ pseudonym: "example", email: "user@gmail.com", password: "password123", agreed: true }, "register", allowed).email).toBeDefined();
   });
 
   it("creates a spill with a content note", async () => {

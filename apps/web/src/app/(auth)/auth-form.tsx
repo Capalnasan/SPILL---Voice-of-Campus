@@ -1,9 +1,11 @@
 "use client";
 
+import { appPath } from "@/lib/app-path";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { isAllowedEmailDomain } from "@/lib/email-domains";
 import styles from "./auth.module.css";
 
 type Mode = "login" | "register";
@@ -19,7 +21,7 @@ type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validate(values: FormValues, mode: Mode): FieldErrors {
+export function validate(values: FormValues, mode: Mode, allowedDomains: readonly string[] = []): FieldErrors {
   const errors: FieldErrors = {};
 
   if (mode === "register") {
@@ -35,6 +37,7 @@ export function validate(values: FormValues, mode: Mode): FieldErrors {
 
   if (!values.email.trim()) errors.email = "Enter your email address.";
   else if (!emailPattern.test(values.email)) errors.email = "Enter a valid email address.";
+  else if (mode === "register" && !isAllowedEmailDomain(values.email, allowedDomains)) errors.email = "Use an approved campus email address.";
 
   if (!values.password) errors.password = "Enter your password.";
   else if (values.password.length < 8) errors.password = "Use at least 8 characters.";
@@ -81,18 +84,18 @@ export function AuthForm({
     const nextValues = { ...values, [field]: value };
     setValues(nextValues);
     if (errors[field]) {
-      setErrors((current) => ({ ...current, [field]: validate(nextValues, mode)[field] }));
+      setErrors((current) => ({ ...current, [field]: validate(nextValues, mode, allowedDomains)[field] }));
     }
   }
 
   function checkField(field: keyof FormValues) {
-    const fieldError = validate(values, mode)[field];
+    const fieldError = validate(values, mode, allowedDomains)[field];
     setErrors((current) => ({ ...current, [field]: fieldError }));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = validate(values, mode);
+    const nextErrors = validate(values, mode, allowedDomains);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
     if (!live) {
@@ -104,7 +107,7 @@ export function AuthForm({
     const credentials = { email: values.email.trim(), password: values.password };
     try {
       const { error } = isRegister
-        ? await authClient.signUp.email({ ...credentials, name: values.pseudonym.trim(), callbackURL: "/feed" })
+        ? await authClient.signUp.email({ ...credentials, name: values.pseudonym.trim(), callbackURL: appPath("/feed") })
         : await authClient.signIn.email(credentials);
       if (error?.code === "EMAIL_NOT_VERIFIED" || (!error && isRegister && emailEnabled)) setSubmitted(true);
       else if (error?.code === "ACCOUNT_RESTRICTED") setServerError("This account is suspended.");
@@ -204,7 +207,7 @@ export function AuthForm({
             type="email"
             inputMode="email"
             autoComplete="email"
-            placeholder="you@campus.edu"
+            placeholder={showEmailHint && allowedDomains?.includes("upt.ro") ? "you@student.upt.ro" : "you@campus.edu"}
             value={values.email}
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? `${mode}-email-error` : showEmailHint ? `${mode}-email-hint` : undefined}

@@ -1,10 +1,19 @@
 # Spill
 
-Spill is a pseudonymous campus conversation app. The web app supports a browser-local demo and a shared-data mode backed by PostgreSQL.
+Spill is a pseudonymous campus conversation app. The web app supports a browser-local demo and a shared-data mode backed by PostgreSQL or MariaDB. The [Hostico deployment guide](DEPLOYMENT.md) covers MariaDB on cPanel.
 
 - [Architecture](docs/architecture.md) — Next.js 16 modular monolith design, data flows, and service-extraction boundaries
 - [Infrastructure](infra/README.md) — Docker Compose services, container build, Nginx reverse proxy, and environment setup
 - [API contract](docs/api-contract.md) — HTTP route handlers, authentication, moderation, issues, and reveal endpoints
+- [Admin access](docs/admin-access.md) — admin pages, roles, test email, and database tools
+
+## Launch the full local app
+
+With Python, Docker Compose, and Ollama installed, run `py run_spill.py` on Windows or `python3 run_spill.py` on macOS and Linux. The launcher builds the Next.js frontend and backend, starts PostgreSQL, Mailpit, Adminer, and Nginx, applies database migrations, and checks the local Ollama models. Spill opens at `http://127.0.0.1:8080`. On Windows, the launcher starts Docker Desktop when needed.
+
+Add `--seed` for demo accounts and sample data, `--no-browser` for terminal-only startup, or `--skip-ollama` to start without checking the moderation service. Public posting requires a working moderation service. The launcher maps PostgreSQL to `127.0.0.1:15432` by default. Set `SPILL_POSTGRES_HOST_PORT` in your shell to use a different host port.
+
+Stop the containers with `docker compose --profile full --profile tools stop`. The database and mail are stored in Docker volumes.
 
 ## Run the demo
 
@@ -67,7 +76,7 @@ To run the production Next.js `web` container behind the Nginx reverse proxy tog
 docker compose --profile full up -d --build
 ```
 
-This builds the app image using `web.Dockerfile` and exposes Spill at `http://127.0.0.1:8080` through the Nginx proxy configured in `infra/nginx/spill.conf`. See [Infrastructure](infra/README.md) for service details and host Ollama integration.
+This builds the app image using `web.Dockerfile` and exposes Spill at `http://127.0.0.1:8080` through the Nginx proxy configured in `infra/nginx/spill.conf`. The full profile uses this address for authentication. Set `SPILL_COMPOSE_AUTH_URL` in the shell before running Compose directly with a different public origin. See [Infrastructure](infra/README.md) for service details and host Ollama integration.
 
 ## Deploy
 
@@ -100,7 +109,7 @@ npm run test:e2e
 npm run test:live
 ```
 
-`npm run test:live` uses PostgreSQL and Mailpit to verify shared flows with member and moderator accounts in a disposable local database. Install Chromium with `npx playwright install chromium` before running the browser suites for the first time.
+`npm run test:live` uses Mailpit and a disposable local database to verify shared flows with member and moderator accounts. Set `DATABASE_URL` to a loopback `mysql://` connection to exercise MariaDB 11.4. The test account needs permission to create a disposable database. Install Chromium with `npx playwright install chromium` before running the browser suites for the first time.
 
 ## Implemented routes
 
@@ -111,4 +120,4 @@ npm run test:live
 - `/explore`, `/activity`, `/saved`, `/issues`, `/profile`, `/settings` — supporting product surfaces
 - `/admin` — moderation desk and three-key reveal workflow (verified moderator or keyholder access in live mode)
 - `/community-rules`, `/privacy`, `/terms` — public trust pages
-- `/api/health` — runtime readiness check (demo mode status or live PostgreSQL connectivity)
+- `/api/health` — runtime readiness check (demo mode status or live database connectivity)

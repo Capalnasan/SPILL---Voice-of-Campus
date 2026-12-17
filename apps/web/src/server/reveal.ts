@@ -1,6 +1,5 @@
-import type { PoolClient } from "pg";
 import { revealApproverEmails } from "./auth";
-import { getDatabase } from "./db";
+import { getDatabase, type DatabaseConnection } from "./db";
 
 export const REQUIRED_REVEAL_APPROVALS = 3;
 
@@ -62,7 +61,7 @@ function toIsoDate(value: Date | string): string {
 }
 
 async function notifyOtherKeyholders(
-  client: PoolClient,
+  client: DatabaseConnection,
   actorId: string,
   excludedAuthorId: string,
   postId: string | null,
@@ -105,7 +104,13 @@ export async function listRevealForReports(
   const result = new Map<string, RevealRequestView>();
   if (!authorized || !reportIds.length) return result;
 
-  const { rows } = await getDatabase().query<RevealRow>(
+  const db = getDatabase();
+  const audit = db.engine === "mariadb"
+    ? `JSON_ARRAYAGG(JSON_OBJECT('event', aud.event, 'actor', actor.name, 'detail', aud.detail,
+        'date', DATE_FORMAT(aud.created_at, '%Y-%m-%dT%H:%i:%s.%fZ')) ORDER BY aud.id ASC)`
+    : `json_agg(json_build_object('event', aud.event, 'actor', actor.name, 'detail', aud.detail,
+        'date', aud.created_at) ORDER BY aud.id ASC)`;
+  const { rows } = await db.query<RevealRow>(
     `SELECT
       req.id,
       req.report_id,
@@ -114,31 +119,13 @@ export async function listRevealForReports(
       req.certificate_ref,
       req.created_at,
       req.resolved_at,
-      coalesce(approvals.approvals_count, 0)::int AS approvals_count,
-      approvals.viewer_decision,
-      coalesce(audit_log.entries, '[]'::json) AS audit
+      (SELECT count(*)::int FROM spill_identity_reveal_approval a
+        WHERE a.request_id = req.id AND a.decision = 'approve') AS approvals_count,
+      (SELECT a.decision FROM spill_identity_reveal_approval a
+        WHERE a.request_id = req.id AND a.approver_id = $2) AS viewer_decision,
+      coalesce((SELECT ${audit} FROM spill_identity_reveal_audit aud
+        JOIN "user" actor ON actor.id = aud.actor_id WHERE aud.request_id = req.id), '[]'::json) AS audit
     FROM spill_identity_reveal_request req
-    LEFT JOIN LATERAL (
-      SELECT
-        count(*) FILTER (WHERE a.decision = 'approve')::int AS approvals_count,
-        max(a.decision) FILTER (WHERE a.approver_id = $2) AS viewer_decision
-      FROM spill_identity_reveal_approval a
-      WHERE a.request_id = req.id
-    ) approvals ON true
-    LEFT JOIN LATERAL (
-      SELECT json_agg(
-        json_build_object(
-          'event', aud.event,
-          'actor', actor.name,
-          'detail', aud.detail,
-          'date', aud.created_at
-        )
-        ORDER BY aud.id ASC
-      ) AS entries
-      FROM spill_identity_reveal_audit aud
-      JOIN "user" actor ON actor.id = aud.actor_id
-      WHERE aud.request_id = req.id
-    ) audit_log ON true
     WHERE req.report_id = ANY($1::uuid[])
     ORDER BY req.report_id, req.created_at DESC, req.id DESC`,
     [reportIds, viewerId],

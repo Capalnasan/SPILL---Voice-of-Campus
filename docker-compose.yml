@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: spill
       POSTGRES_PASSWORD: spill-local
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:${SPILL_POSTGRES_HOST_PORT:-55432}:5432"
     volumes:
       - spill-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -46,6 +46,8 @@ services:
     environment:
       SPILL_MODE: live
       DATABASE_URL: postgresql://spill:spill-local@postgres:5432/spill
+      BETTER_AUTH_URL: "${SPILL_COMPOSE_AUTH_URL:-http://127.0.0.1:8080}"
+      SPILL_MAILPIT_HOST: mailpit
       SPILL_OLLAMA_HOST: host.docker.internal
       SPILL_OLLAMA_PORT: "${SPILL_OLLAMA_PORT:-11434}"
     extra_hosts:
