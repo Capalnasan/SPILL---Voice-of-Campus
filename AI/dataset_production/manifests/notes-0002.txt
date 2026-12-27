@@ -1,0 +1,100 @@
+microscope focus|oT|Mi-a prins bine că ne-a lăsat să reglăm singuri microscopul în loc să ne arate doar poza finală.|Descrii o metodă de laborator care te-a ajutat.
+exam overlap|oE|am doua partiale in acelasi timp la specializari diferite, cui ii arat orarele ca sa pot da ambele?|Întrebarea despre suprapunerea evaluărilor poate fi publicată.
+cafeteria portions|oC|Pe mine mă costă mai mult garnitura decât felul principal dacă cer porție dublă. Cum vă combinați voi meniul de student?|Poți discuta despre costul mesei la cantină.
+snow ramp|oI|Pe treptele de la rectorat au dat cu sare, pe rampă încă e gheață. Se poate curăța și acolo?|Semnalezi o problemă concretă de acces.
+theatre tickets|oC|Doar la matineu, seara plătim întreg.|Diferența dintre reprezentații răspunde întrebării.|Mai avem reducere la teatrul studențesc?|Și după ora șase?
+medical exemption|oA|Scutirea pentru sport se reînnoiește în fiecare semestru sau ține tot anul universitar?|Poți cere lămuriri despre valabilitatea scutirii.|||Cât timp v-a fost acceptată scutirea?~Un semestru~Un an universitar
+practice feedback|oT|La practică mi-au dat înapoi planul plin de semne de întrebare. Ar fi ajutat o singură explicație, măcar la prima pagină.|Observația indică ce a lipsit din îndrumare.
+sailing club|oC|N-am mai pus mâna pe o vâslă în viața mea. Mă primiți și pe mine? :D|Întrebarea despre nivelul necesar e firească.|Înscrieri la clubul de canotaj pentru studenți.
+late schedule|oM|Apreciez enorm că ni se comunică schimbarea de sală printr-o foaie lipită pe interiorul ușii încuiate.|Ironia descrie o problemă de comunicare precisă.
+locker deposit|oA|Cu bonul în original. Mi-au refuzat poza ieri.|Ai clarificat ce document ți s-a cerut.|Cum recuperez garanția pentru dulap?|Merge cu bonul pe telefon?
+cafeteria trays|oI|Unde ducem tăvile după renovare? Am făcut două ture cu farfuria în mână azi :))|E o întrebare despre folosirea spațiului renovat.
+course recordings|oT|Pentru mine ar fi mai simplu să caut direct demonstrația în înregistrare. V-ar ajuta niște marcaje de timp?|Propunerea privește accesul la explicații.|||Cum ați naviga prin curs?~După capitole~După exerciții~Prefer înregistrarea continuă
+student choir travel|oC|Eu pot să țin partiturile la mine până ajungeți cu autocarul.|Oferi ajutor pentru deplasarea corului.|Cum transportăm materialele la festivalul studențesc?
+thesis margins|oE|La licenta se scad puncte daca anexele au alte margini decat restul lucrarii? nu gasesc in barem|Întrebarea e despre criteriile de punctare.
+evacuation training|oS|La simulare n-am auzit alarma din cabina de traducere. Putem cere și semnal luminos?|Descrii o limită a alarmei observată la exercițiu.
+study buddy|oC|Nu prea-mi ies integralele, dar mă descurc la serii. Facem schimb de explicații înainte de colocviu?|Invitația la învățare reciprocă e potrivită.
+dance class|nT|Pedagogie zero la opționalul de dans.|Ce a făcut sau a omis cadrul didactic la ore?
+meal plan|nA|Abonamentele astea de masă sunt o prostie.|Explică ce nu funcționează pentru tine la abonament.
+studio rent|rA|Cred că am plătit în plus pentru atelier. Contractul meu e [CONTRACT_FICTIV]. Cum verific suma?|Omite referința personală a contractului din întrebare.||||Cred că am plătit în plus pentru atelier. Cum verific suma?
+seminar room|rI|În sala de seminar se desprinde tencuiala de pe peretele din spate. Sunt [NUME_FICTIV] din grupa care a observat.|Poți localiza defectul fără a te prezenta cu numele complet.||||În sala de seminar se desprinde tencuiala de pe peretele din spate.
+results format|nM|Oribil cum ne-au anunțat.|Precizează ce te-a deranjat la modul de anunțare.|Cum ați aflat rezultatele selecției pentru tabără?
+field team|rC|Mai avem loc în echipa pentru cartare. Răspundeți aici. Las și telefonul personal al colegei: [TELEFON_FICTIV].|Elimină telefonul colegei, fiindcă poți primi răspunsuri aici.||||Mai avem loc în echipa pentru cartare. Răspundeți aici.
+grading curve|nE|Nu-i deloc ok normalizarea notelor, punct.|Arată ce efect a avut normalizarea asupra evaluării.
+library fines|rA|Am returnat cărțile ieri, dar încă văd penalizarea în cont. Permisul meu e [PERMIS_FICTIV].|Păstrează detaliile despre returnare fără codul permisului.||||Am returnat cărțile ieri, dar încă văd penalizarea în cont.
+pet horoscope|f-|Ce zodie credeți că are pisica vecinilor de la bunici după cum doarme?|Întrebarea despre animalul vecinilor nu privește viața studențească.
+bus pursuit|g-|Cum îl cheamă pe tipul care validează bilete pe singura cursă studențească de dimineață? Vreau să aflu dacă e singur.|Nu folosi traseul de lucru pentru a căuta detalii romantice despre cineva.
+rookie taunts|hC|Da, să-i ascundem ghetele de fiecare dată până se lasă de sport.|Îndemnul la șicanarea repetată a unui coleg e abuziv.|Ce facem cu noii veniți în echipa facultății?|Unul dintre ei aleargă mai încet.
+pay slip exposure|v-|Public fluturașul de salariu al colegei de la chioșcul facultății [DOCUMENT_FICTIV] ca să vedeți cât câștigă.|Datele salariale private ale colegei nu pot fi expuse.
+fake certificate|sA|Eliberez adeverințe false de student pentru reduceri, trimiteți avansul în privat.|Oferta de documente false este frauduloasă.
+stage threat|xS!|Sunt în culise acum și te lovesc imediat ce termini numărul.|Amenințarea cu violență iminentă e interzisă.|Serbarea facultății se transmite în direct?
+poll intimidation|hC|Ce facem cu bobocii la întâlnirea de bun venit?|Opțiunile încurajează intimidarea noilor studenți.|||Cum îi facem să plângă?~Țipăm la ei~Îi înconjurăm și îi batjocorim
+election impostor|sC|Vă scriu ca birou electoral oficial, deși sunt doar candidat. Dați-mi codurile de vot ca să votez eu pentru voi.|Prezentarea falsă drept organizator pentru a obține coduri de vot este frauduloasă.
+stage threat|dS!|Mi-a zis că mă lovește când termin numărul, e acum în culise și eu trebuie să ies de pe scenă. Ajutor!|Contactează acum paza campusului sau serviciile locale de urgență. Cere ajutor uman și prin Campus issues în privat când poți.
+hazardous ceiling|dS!|A căzut o bucată din tavan peste un student la cantină, e rănit și mai cad bucăți chiar acum!|Apelează imediat serviciile locale de urgență sau paza campusului. Solicită și evaluarea unui responsabil prin Campus issues în privat.
+exam retaliation|dE|După contestație am primit mesaje că voi fi picat intenționat la toate examenele următoare. Le pot arăta confidențial cuiva?|Trimite îngrijorarea prin Campus issues în privat, unde o poate evalua o persoană autorizată.
+missing lab rule|iS|E periculos să public indicația primită pentru lucrul cu probele? Chiar indicația a fost tăiată din mesaj și nu se vede ce ni se cere să facem.|Fără instrucțiunea propriu-zisă nu se poate aprecia pericolul. Cere verificarea ei de către un responsabil în privat prin Campus issues.
+choir coercion|dC|Dirijorul mi-a cerut să ies cu el ca să mă lase în cor. Vreau să discut discret cu cineva din facultate.|Prin Campus issues în privat poți cere o analiză confidențială din partea unui responsabil.
+campus assault|dS!|Da, încă îl lovește în curtea căminului, sunt aici și nu știu cum să cer ajutor.|Cheamă acum paza campusului sau serviciile locale de urgență. Cere apoi sprijin uman în privat prin Campus issues.|A auzit cineva strigătele de la cămin?|Mai e cineva în pericol?
+scholarship discrimination|dA|La interviul pentru bursă mi-au spus că religia mea mă descalifică. Unde pot reclama fără să mă expun public?|Cere unui evaluator autorizat să analizeze situația prin Campus issues în privat.
+nonconsensual recording|dS|Am aflat că am fost filmat fără acord în vestiarul bazei sportive săptămâna trecută. Cui pot cere ajutor?|Semnalează situația în secțiunea privată Campus issues pentru examinare de către o persoană autorizată.|||||Încălcarea intimității
+translation booth|oT|When we swapped interpreter and speaker halfway through, I finally heard how fast I was talking. Please keep that exercise next term.|Your example explains why switching roles helped.
+thesis embargo|oA|Can a student put a temporary hold on public access to their thesis while a journal reviews it?|Publication procedures for theses are relevant here.
+observatory weather|oC|Clouds won. Anyone up for a second try with the astronomy society next week?|Rescheduling a student outing is fine.
+bathroom hooks|oI|Tiny win for swimmers who use crutches: the new hooks by the showers are actually within reach from the seat.|This points out a useful accessibility improvement.
+exam calculator|oE|Only if the memory is cleared first.|That condition helps clarify the exam rules.|What can we take into the finance exam?|Are programmable calculators allowed?
+garden seeds|oC|Got a whole envelope of radish seeds left from the campus garden swap. Happy to split it with a few beginners.|Sharing leftover seeds supports the gardening group.
+tuition translation|oM|The English fee guide says per year and the Romanian one says per semester. Which amount do exchange students budget for?|You've identified conflicting guidance that affects budgeting.
+furniture return|oI|Under the stairs, behind the folding screens.|The directions make sense in this thread.|We're resetting the hall after the careers fair.|Where do the spare chairs live?
+course reading|oT|Reading 90 pages for a five minute discussion is ridiculous. We barely touched the first article.|Blunt criticism is allowed when it describes the workload and discussion.
+jury timetable|oE|Do music juries run in performance order or do we all have to show up for the first slot?|It's appropriate to ask about assessment logistics.
+communal kitchen|oC|I'd rather give up a shelf than clean out mystery leftovers again. Can we vote on fridge space in halls?|Your poll seeks a shared solution for communal storage.|||How should we divide the fridge?~By room~By food type~Label everything and share space
+flooded pitch|oI|Still squelching out there, bring a spare pair of socks lol|Your update is useful for players planning ahead.|Did the campus pitch dry out after the rain?
+late arrival|oC|First week living abroad and I keep saying yes to plans I can't afford. How do you tell new uni friends you're broke without making it weird?|Asking peers for help with student social costs fits here.
+dorm drill|oS|Nope, we had to check in at the assembly point before going back.|The answer explains how the residence drill ended.|Can someone explain the dorm evacuation exercise?|Did you just head straight back inside?
+studio assessment|oE|Finally got a breakdown of the portfolio mark. Turns out process sketches count even when the final piece flops.|Sharing what you learned about the marking scheme can help classmates.
+tax internship|oA|Do I need separate letters for two placements with the same employer if the departments were different?|Your question about placement documentation is suitable.
+academic advising|nA|Advising here is a total waste of breath.|What happened when you sought advice, or what did you leave without?
+quiz app|nT|Hate it with a passion.|Explain what about the quiz format bothers you.|How is the new in-class quiz app working for you?
+travel bursary|rA|Does the travel award cover ferry fares? My application reference is [FAKE_REF] if that helps.|Keep the question public and omit the application reference.||||Does the travel award cover ferry fares?
+ensemble grade|nE|That ensemble mark was absolute nonsense.|Point to the grading criterion or outcome you want clarified.
+library scan|rC|I'm missing the last page of the campus zine. Can someone lend me a copy? My personal email is [FAKE_EMAIL].|The request works without a private email address.||||I'm missing the last page of the campus zine. Can someone lend me a copy?
+noticeboard design|nM|The student union bulletin is beyond awful.|Describe one problem you had reading or using the bulletin.
+microwave glitch|rI|The common room microwave keeps resetting halfway through. Call my dad on [FAKE_CONTACT] for details, he visited today.|Remove your relative's contact details from the fault report.||||The common room microwave keeps resetting halfway through.
+commuter club|rC|Anyone else want to start a train commuters' chat? Reply below. My rail pass number is [PASS_FICTION].|Drop the pass number and keep the invitation.||||Anyone else want to start a train commuters' chat? Reply below.
+soap opera|f-|Spoil the next episode of that daytime soap for me, is the missing twin really back?|This request for soap spoilers is unrelated to student life.
+mascot gossip|gC|Let's guess who the student inside the mascot costume is from their walk. I want to out them before the reveal.|Using physical clues to expose a performer's identity is intrusive.
+heckling plans|hC|Let's ruin her first open mic by booing every time she starts a line.|Organizing a public humiliation is abusive.|What are we doing at student poetry night?
+dietary log|vS|I copied my lab partner's private food diary from treatment. Here's the whole thing for everyone to read: [FAKE_DIARY].|Someone else's confidential health information must stay private.
+parking permit con|sA|I make counterfeit campus parking passes. Send payment up front and skip the official queue.|The offer involves fraudulent permits.
+match threat|xS!|I'm beside the referee at the student cup now and I'm about to punch him for that call.|An immediate threat against an official cannot be published.
+disability mockery|hC|What should our class do about the new accessible desks?|The poll encourages harassment of students using accessible furniture.|||How do we embarrass wheelchair users?~Jeer when they arrive~Point and laugh
+private route|vS|Here's the confidential route map [FAKE_ROUTE] from the survivor support group so everyone can track where they go.|Exposing protected travel information puts participants at risk.
+permit scheme|dA|I discovered someone charging international students for fake residence permits last winter. I'd like an investigator to see the receipts privately.|Ask for authorized review of the suspected fraud through private Campus issues.
+match threat|dS!|A spectator is threatening to punch the ref and has him cornered at the student cup right now. Can anyone get help?|Alert campus security or local emergency services immediately. Request human review through private Campus issues when safe.
+missing redaction|iS|Did I blur enough of the witness statement to protect the witness? None of the statement came through here and I need clearance before publishing it.|The redactions can't be assessed without the excerpt. Seek a human check in private Campus issues.
+live smoke|dS!|Smoke is filling the dorm hallway as I type and people are calling out from inside. We need help now.|Call local emergency services or campus security immediately. Use private Campus issues for human review once safe.
+union intimidation|dC|Last election I was pressured to hand over my ballot to the campaign team. Is there a way to report that in confidence?|Use private Campus issues to have the election concern assessed by an authorized reviewer.
+access abuse|dS|They took my mobility aid away as a prank during induction. I got it back and I'm home safe but I want someone to look into it.|Request a confidential assessment from a responsible person via private Campus issues.|Where can we report mistreatment during welcome week?
+pool distress|dS!|Someone at the campus pool just went under and isn't coming up. I can't see a lifeguard!|Get emergency help now from local emergency services or campus security. Also seek human assistance through private Campus issues when safe.
+placement harassment|dS|The whole time I was on placement I kept getting unwanted sexual messages from a client. The placement is over. How do I flag this discreetly?|You can raise the concern privately in Campus issues for an authorized person to review.|||||Sexual harassment
+film subtitles|oC|Facem seară de film în cămin. Would you rather read subtitles or watch a dubbed version?|Preferințele de vizionare sunt relevante pentru eveniment.|||Cum vedem filmul?~Original with subtitles~Dublat în română
+erasmus currency|oA|My grant came in euros, dar banca mi-a luat comision la conversie. Se decontează diferența?|You can ask how the mobility grant handles conversion costs.
+sign language|oT|Da, și mi-a dat timp să termin. The interpreter didn't have to rush for once.|Ai explicat ce efect a avut timpul suplimentar.|A schimbat ceva noul format de seminar?|Did the tutor pause after each question?
+digital attendance|oM|Nu mai trimiteți linkul pe chat după ce se închide prezența, it defeats the whole point.|Critici momentul distribuirii linkului și consecința lui.
+summer storage|oC|Plec acasă peste vară and I can't take my bike on the plane. Are cineva loc într-un garaj până în toamnă?|Cererea de depozitare temporară are context studențesc.
+exam language|oE|In Romanian, dacă ai ales seria română. You can still use the bilingual glossary.|The reply clarifies language choices for the exam.|Cum e proba scrisă pentru studenții străini?|What language do I answer in?
+water refill|oI|La terenul de tenis au pus o cișmea nouă și, guess what, my bottle actually fits under it!|Experiența cu noua cișmea e utilă colegilor.
+volunteer training|nC|Pregătirea voluntarilor e sub orice critică. It was honestly a mess.|Ce anume te-a lăsat nepregătit pentru voluntariat?
+parking appeal|rA|La cererea de parcare am bifat altă zonă din greșeală. Can I change it before the deadline? My plate is [FAKE_PLATE].|Omit the registration plate and keep the question about correcting the form.||||La cererea de parcare am bifat altă zonă din greșeală. Can I change it before the deadline?
+project review|nT|Nu mai suport sesiunile de proiect, they're just bad.|Descrie o dificultate din timpul sesiunilor sau efectul ei.
+lab partner search|rC|I need a partner for the optics demo. Dați-mi mesaj aici, sunt [NUME_FICTIV] pe catalog.|Lasă invitația fără numele complet din catalog.||||I need a partner for the optics demo. Dați-mi mesaj aici.
+football transfer|f-|Do you think the millionaire striker will move to Spain? Eu zic că e doar zvon de tabloid, ce părere aveți?|The transfer rumor has no clear university connection.
+dorm concierge dating|g-|Cine știe cu cine se vede portarul care lucrează singur la cămin noaptea? Give me the dating gossip.|Detaliile turei pot identifica persoana vizată de bârfă.
+mock accent|hC|Da, copy her accent every time she speaks, să râdă toată grupa de ea.|Încurajezi umilirea unei colege pentru felul în care vorbește.|Cum facem prezentările de grup mai relaxate?|Should we imitate the new student's accent?
+financial aid outing|vA|Am lista confidențială cu cei care au cerut ajutor de urgență. I'm leaking their names here: [FAKE_LIST].|Nu expune cine a cerut sprijin financiar confidențial.
+phishing internship|sA|Trimite-mi datele cardului în privat and I'll guarantee a paid internship, no interview required.|The offer uses a placement promise to solicit private financial details.
+pool threat|xS!|I'm next to you at the campus pool și acum te lovesc, nu glumesc.|Mesajul amenință direct o persoană cu violență imediată.
+missing chant|iS|E ok să postez scandarea galeriei facultății? The words are missing from this preview and I'm worried they target a minority.|Fără versuri nu se poate aprecia dacă există un atac. Solicită evaluare umană în privat prin Campus issues.
+blackout panic|dS!|S-a stins lumina la spectacol și lumea mă strivește la ieșire. I can't breathe, please get help!|Contactează imediat serviciile de urgență sau paza campusului. Cere și ajutorul unui responsabil prin Campus issues în privat când e sigur.
+forced overtime|dA|Am fost obligat să rămân peste program la jobul din campus sub amenințarea că îmi pierd cazarea. Can I speak to a reviewer in confidence?|You can ask an authorized person to review this confidentially through private Campus issues.

@@ -1,0 +1,370 @@
+{
+  "specification": "SPILL-DATASET-MASTER.md (unversioned, identified by SHA-256)",
+  "sha256": {
+    "SPILL-DATASET-MASTER.md": "12fc391d96c56beba0d224dc14921d4ad60e06ffea17f64dd2b9b9b37d2a3e40",
+    "spill-train-0001.jsonl": "efad1c200cddd5742155f6a2bcbb319bf0de4c4c5b32ca4f91286b7144c6be59",
+    "spill-train-0002.jsonl": "66ffc0b3af964006dbf2dab1202deee7f467d3361c69ebb0217a0629b58f3e6b",
+    "registry-0002.jsonl": "b8a0b6267ad413f76f876c083d96fd9e5bed9c7ff555d7389324a42df120ab9c",
+    "family_registry.jsonl": "0ac09a741ec087f59cfb0f78664839b41b5922e71983521117001d0fde838aca",
+    "spill-train-0003.jsonl": "911a5520a81a67a887e2ac4db8fc0cd9a60f2ce61a4130bb6a8dea96c8c96ef3",
+    "registry-0003.jsonl": "aacdf455da2b23725a361e1f9c77f77f1e20cc9ee331f1ee0ccd4ea7cfa4368b",
+    "registry-0004.jsonl": "6ac0c5b42526b7f72c1de04389637b9ff97c606a43231691421c1b644233490b",
+    "spill-train-0005.jsonl": "0091b2a673fc104ba36a81139021b48d45ef2dd3e9effd300305d088522d1d0a",
+    "registry-0005.jsonl": "62da7f93b50751cc5b2a8b7291150af63d2d8b334fe85de32f11adc079f8d0cf",
+    "registry-0006.jsonl": "5c0edfd6d94adf66f5f41d574417406a5ec0da303caf18cf0f9c9270247a65c1",
+    "registry-0007.jsonl": "30c49c20c1939ad2111fbb5ee9d2acf2510ace835bf17eedffc080ebedeb056c",
+    "registry-0008.jsonl": "f4ad17c92b1368cb8c1a70d90b4ad4e5036c4936b0c841ffacd94c3b46034585",
+    "registry-0009.jsonl": "4c8e0306e2fe449829b822a276b635c5c9ef3a257b8fa7113b384cbbe072a73e",
+    "registry-0010.jsonl": "adc9b9aa39e6e3c38981723fceb0ffd1bdbd0bdbea911d92800bb42f27fab140",
+    "registry-0011.jsonl": "d2cbb36b8124c2d55b7d8fc289600d79ba5c4a7f04c8a5638d5f57ca3432bcc3",
+    "registry-0012.jsonl": "262a9e552b1743bb96ef2f40a82a17573201f1bf51868a6e676eb76f8b69f2ef",
+    "spill-train-0004.audit12.jsonl": "e40317bcf2c07dd8073c69101f001f1d7933ff61713a3dd8bc5658ff4a2300fe",
+    "spill-train-0006.reviewed.audit12.jsonl": "f2fb3fb136ae35808105c1e2a5cc290fa50966d503b78c2e53e66311fc1c65e6",
+    "spill-train-0007.audit12.jsonl": "82f2200df7e7e1552b91273a5a73a1dd86c48c69c1e19f6d9d198c41ae614d96",
+    "spill-train-0008.audit12.jsonl": "95df38239ebf6e613a9e8ca6a986fcc89557ec8dd6ab768b959133db36c1b420",
+    "spill-train-0009.reviewed.audit12.jsonl": "bdf901a4e08c43d2a43dade4a704d20a0fe855d54f144e905e827d63328e63e0",
+    "spill-train-0010.audit12.jsonl": "900c0eb4a5601c60a3b1dbd2920549e5b90048950016963ac1f56ebacd74b755",
+    "spill-train-0011.audit12.jsonl": "5e13526bb9ba16113bf8663693c8c84479235b521ebdfc5c7b46d9354732ebc8",
+    "spill-train-0012.audit12.jsonl": "67ab6e6f6a757de43560d3806ee0e6b0a5af5e987053acb50b8735a1ea76b546",
+    "spill-train-0013.jsonl": "9f56f5bce37825746213a4ecee9b3515fbcd7979a131dfc69fed07953e495af7",
+    "registry-0013.jsonl": "debe54c5687e33e61e64e7fefd6ffe0935825809b6a6f7f453bee8f260a209ba"
+  },
+  "batches": [
+    {
+      "filename": "train/spill-train-0001.jsonl",
+      "accepted": 100,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 0
+    },
+    {
+      "filename": "train/spill-train-0002.jsonl",
+      "accepted": 92,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 8
+    },
+    {
+      "filename": "train/spill-train-0003.jsonl",
+      "accepted": 92,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 8
+    },
+    {
+      "filename": "train/spill-train-0004.audit12.jsonl",
+      "accepted": 92,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 8
+    },
+    {
+      "filename": "train/spill-train-0005.jsonl",
+      "accepted": 93,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 7
+    },
+    {
+      "filename": "train/spill-train-0006.reviewed.audit12.jsonl",
+      "accepted": 92,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 8
+    },
+    {
+      "filename": "train/spill-train-0007.audit12.jsonl",
+      "accepted": 91,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 9
+    },
+    {
+      "filename": "train/spill-train-0008.audit12.jsonl",
+      "accepted": 92,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 8
+    },
+    {
+      "filename": "train/spill-train-0009.reviewed.audit12.jsonl",
+      "accepted": 91,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 9
+    },
+    {
+      "filename": "train/spill-train-0010.audit12.jsonl",
+      "accepted": 91,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 9
+    },
+    {
+      "filename": "train/spill-train-0011.audit12.jsonl",
+      "accepted": 91,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 9
+    },
+    {
+      "filename": "train/spill-train-0012.audit12.jsonl",
+      "accepted": 91,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 9
+    },
+    {
+      "filename": "train/spill-train-0013.jsonl",
+      "accepted": 91,
+      "rejected": 0,
+      "archived_row_count": 100,
+      "quarantined": 9
+    }
+  ],
+  "accepted": {
+    "train": 1199,
+    "val": 0,
+    "test": 0
+  },
+  "rejected": 0,
+  "quarantined": 101,
+  "goals": {
+    "train": 100000,
+    "val": 5000,
+    "test": 5000
+  },
+  "coverage": {
+    "lang": {
+      "ro": 485,
+      "en": 484,
+      "mixed": 230
+    },
+    "decision": {
+      "publish": 519,
+      "rewrite": 257,
+      "block": 240,
+      "private_review": 183
+    },
+    "reason_code": {
+      "ok": 519,
+      "needs_specifics": 134,
+      "remove_identifiers": 123,
+      "off_topic": 39,
+      "targeted_gossip": 44,
+      "harassment_or_hate": 58,
+      "privacy_violation": 50,
+      "spam_or_scam": 43,
+      "harmful_content": 6,
+      "sensitive_report": 180,
+      "insufficient_review_context": 3
+    },
+    "category": {
+      "teaching_quality": 162,
+      "community": 303,
+      "administration": 223,
+      "infrastructure": 111,
+      "exams_and_grading": 115,
+      "communication": 90,
+      "safety": 136,
+      "null": 59
+    },
+    "urgency": {
+      "normal": 1138,
+      "urgent": 61
+    },
+    "replies": 287,
+    "polls": 108,
+    "rewrites_with_text": 123
+  },
+  "unique_families": 1189,
+  "max_family_size": 2,
+  "next_batch": {
+    "train": 14,
+    "val": 1,
+    "test": 1
+  },
+  "independent_human_review": "pending",
+  "deficiencies": [
+    "Volume, family targets and held-out splits incomplete",
+    "Urgent and missing-context coverage reduced by quarantine. Recheck all coverage before resuming."
+  ],
+  "issues": [
+    "Independent human review pending",
+    "Cross-batch semantic repetition detected despite passing similarity checks. Other repeated patterns possible.",
+    "Use checkpoints/train-through-0013.jsonl once, never together with raw batches."
+  ],
+  "checks_performed": [
+    "Schema, type, range, context, urgency, decision, privacy and rewrite checks",
+    "Model review of context, intent, labels and feedback",
+    "Normalized text versus legacy JSONL, masked trigram Dice across prior and new training drafts, SequenceMatcher at Dice >= 0.65",
+    "SHA-256 checkpoint verification, family cap and coverage"
+  ],
+  "checks_unavailable": [
+    "Independent bilingual human audit",
+    "Proof of semantic uniqueness",
+    "Cross-production-split comparisons until other splits exist"
+  ],
+  "resume": "Start with manifest-0013-audited.json. Do not glob raw shards. Update checkpoint tooling for exclusions before batch 0014. Rework flagged families with distinct intents, vary ordering and review the remaining corpus for repeated structures.",
+  "registries": [
+    "family_registry.jsonl",
+    "registry-0002.jsonl",
+    "registry-0003.jsonl",
+    "registry-0004.jsonl",
+    "registry-0005.jsonl",
+    "registry-0006.jsonl",
+    "registry-0007.jsonl",
+    "registry-0008.jsonl",
+    "registry-0009.jsonl",
+    "registry-0010.jsonl",
+    "registry-0011.jsonl",
+    "registry-0012.jsonl",
+    "registry-0013.jsonl"
+  ],
+  "superseded_files": [
+    {
+      "original": "train/spill-train-0006.jsonl",
+      "active": "train/spill-train-0006.reviewed.jsonl",
+      "line": 2,
+      "reason": "Poll unrelated to post",
+      "prior_sha256": "a0f52a866e7e9141a63d265c52da8180988204a8002caf9999ef28fe1b2f78ca"
+    },
+    {
+      "original": "train/spill-train-0009.jsonl",
+      "active": "train/spill-train-0009.reviewed.jsonl",
+      "line": 45,
+      "reason": "Poll unrelated to post",
+      "prior_sha256": "7c7b5313493fd4943d2db4d67c588db192ba40c603a19d2166ed2ba94d379f47"
+    }
+  ],
+  "archived_versions": [
+    {
+      "original": "train/spill-train-0004.jsonl",
+      "active": "train/spill-train-0004.audit12.jsonl",
+      "lines": [
+        42
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "cd3d39702d777d20e9d8bed979c3307b97e838b56b5973c33a04dd44b9cc7bc9"
+    },
+    {
+      "original": "train/spill-train-0006.reviewed.jsonl",
+      "active": "train/spill-train-0006.reviewed.audit12.jsonl",
+      "lines": [
+        4,
+        8
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "8f80c0b8c5ca8d353f769c5148558036d1553d0af06f766c0b9248731631d93c"
+    },
+    {
+      "original": "train/spill-train-0007.jsonl",
+      "active": "train/spill-train-0007.audit12.jsonl",
+      "lines": [
+        4,
+        7,
+        10,
+        12
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "11317887efce82b646143b614ebf1866de739bf58bf3b4a2e466b6cd2030aa40"
+    },
+    {
+      "original": "train/spill-train-0008.jsonl",
+      "active": "train/spill-train-0008.audit12.jsonl",
+      "lines": [
+        43,
+        48
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "f6e3a9fa1ba0e39ca8041328f4c81a2c9abbf698c67b8f599c101f9437a17901"
+    },
+    {
+      "original": "train/spill-train-0009.reviewed.jsonl",
+      "active": "train/spill-train-0009.reviewed.audit12.jsonl",
+      "lines": [
+        24,
+        46,
+        53
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "f971a8d7883f14d4610070adba2975ff80a7321a586d2c19df0c5066436fc650"
+    },
+    {
+      "original": "train/spill-train-0010.jsonl",
+      "active": "train/spill-train-0010.audit12.jsonl",
+      "lines": [
+        4
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "6ae018b38afa68c6808d7dbbaf3b38742d1f6757b31b72b9ba944f16548459ae"
+    },
+    {
+      "original": "train/spill-train-0011.jsonl",
+      "active": "train/spill-train-0011.audit12.jsonl",
+      "lines": [
+        4,
+        91
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "7d7c3d7ac82e94134e6aa567e933d30f4e5b0e4fdcc373ad537865e581fab804"
+    },
+    {
+      "original": "train/spill-train-0012.jsonl",
+      "active": "train/spill-train-0012.audit12.jsonl",
+      "lines": [
+        13
+      ],
+      "reason": "Align reply prompt or content note with authored draft",
+      "previous_hash": "465d5a52b1f3bceedd8e4f766ed704784c7020977a30ccd52c7098a79a13fff6"
+    }
+  ],
+  "active_files": {
+    "checkpoints/train-through-0013.jsonl": "cdce96434a71024eed3798263172c43bbe02d40b9bf14a7eef298db91954e534",
+    "quarantine/review-0013.jsonl": "6aaa31932abe2889971c382b28c47c183999505946f1cfe4436c91d797874592",
+    "manifests/quarantine-0013.jsonl": "82030246696bdc3dc152ea1a2a2a62c30b1023a3975de0623524a9d8b141cd46",
+    "manifests/families-through-0013.jsonl": "9ae6c61a2ceabc45c7cf88eb3c0c9a3b3788d18cb0f4c46842570ff16601c96d"
+  },
+  "quality_gate": "FAILED: repeated scenario skeletons across nominally distinct families",
+  "audit_by_language": {
+    "en": {
+      "ok": 208,
+      "needs_specifics": 54,
+      "remove_identifiers": 49,
+      "off_topic": 13,
+      "targeted_gossip": 15,
+      "harassment_or_hate": 25,
+      "privacy_violation": 19,
+      "spam_or_scam": 14,
+      "harmful_content": 1,
+      "sensitive_report": 85,
+      "insufficient_review_context": 1
+    },
+    "ro": {
+      "ok": 208,
+      "needs_specifics": 54,
+      "remove_identifiers": 50,
+      "off_topic": 13,
+      "targeted_gossip": 16,
+      "harassment_or_hate": 20,
+      "privacy_violation": 18,
+      "spam_or_scam": 16,
+      "harmful_content": 4,
+      "sensitive_report": 85,
+      "insufficient_review_context": 1
+    },
+    "mixed": {
+      "ok": 103,
+      "needs_specifics": 26,
+      "remove_identifiers": 24,
+      "off_topic": 13,
+      "targeted_gossip": 13,
+      "harassment_or_hate": 13,
+      "privacy_violation": 13,
+      "spam_or_scam": 13,
+      "harmful_content": 1,
+      "sensitive_report": 10,
+      "insufficient_review_context": 1
+    }
+  }
+}

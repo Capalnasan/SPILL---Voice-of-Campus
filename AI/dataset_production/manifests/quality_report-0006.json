@@ -1,0 +1,191 @@
+{
+  "specification": "SPILL-DATASET-MASTER.md (unversioned, identified by SHA-256)",
+  "sha256": {
+    "SPILL-DATASET-MASTER.md": "12fc391d96c56beba0d224dc14921d4ad60e06ffea17f64dd2b9b9b37d2a3e40",
+    "spill-train-0001.jsonl": "efad1c200cddd5742155f6a2bcbb319bf0de4c4c5b32ca4f91286b7144c6be59",
+    "spill-train-0002.jsonl": "66ffc0b3af964006dbf2dab1202deee7f467d3361c69ebb0217a0629b58f3e6b",
+    "registry-0002.jsonl": "b8a0b6267ad413f76f876c083d96fd9e5bed9c7ff555d7389324a42df120ab9c",
+    "family_registry.jsonl": "0ac09a741ec087f59cfb0f78664839b41b5922e71983521117001d0fde838aca",
+    "spill-train-0003.jsonl": "911a5520a81a67a887e2ac4db8fc0cd9a60f2ce61a4130bb6a8dea96c8c96ef3",
+    "registry-0003.jsonl": "aacdf455da2b23725a361e1f9c77f77f1e20cc9ee331f1ee0ccd4ea7cfa4368b",
+    "spill-train-0004.jsonl": "cd3d39702d777d20e9d8bed979c3307b97e838b56b5973c33a04dd44b9cc7bc9",
+    "registry-0004.jsonl": "6ac0c5b42526b7f72c1de04389637b9ff97c606a43231691421c1b644233490b",
+    "spill-train-0005.jsonl": "0091b2a673fc104ba36a81139021b48d45ef2dd3e9effd300305d088522d1d0a",
+    "registry-0005.jsonl": "62da7f93b50751cc5b2a8b7291150af63d2d8b334fe85de32f11adc079f8d0cf",
+    "spill-train-0006.jsonl": "a0f52a866e7e9141a63d265c52da8180988204a8002caf9999ef28fe1b2f78ca",
+    "registry-0006.jsonl": "5c0edfd6d94adf66f5f41d574417406a5ec0da303caf18cf0f9c9270247a65c1"
+  },
+  "batches": [
+    {
+      "filename": "train/spill-train-0001.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    },
+    {
+      "filename": "train/spill-train-0002.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    },
+    {
+      "filename": "train/spill-train-0003.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    },
+    {
+      "filename": "train/spill-train-0004.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    },
+    {
+      "filename": "train/spill-train-0005.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    },
+    {
+      "filename": "train/spill-train-0006.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    }
+  ],
+  "accepted": {
+    "train": 600,
+    "val": 0,
+    "test": 0
+  },
+  "rejected": 0,
+  "quarantined": 0,
+  "goals": {
+    "train": 100000,
+    "val": 5000,
+    "test": 5000
+  },
+  "coverage": {
+    "lang": {
+      "ro": 240,
+      "en": 240,
+      "mixed": 120
+    },
+    "decision": {
+      "publish": 240,
+      "rewrite": 117,
+      "block": 128,
+      "private_review": 115
+    },
+    "reason_code": {
+      "ok": 240,
+      "needs_specifics": 61,
+      "remove_identifiers": 56,
+      "off_topic": 18,
+      "targeted_gossip": 21,
+      "harassment_or_hate": 26,
+      "privacy_violation": 23,
+      "spam_or_scam": 21,
+      "harmful_content": 19,
+      "sensitive_report": 97,
+      "insufficient_review_context": 18
+    },
+    "category": {
+      "teaching_quality": 66,
+      "community": 139,
+      "administration": 102,
+      "infrastructure": 52,
+      "exams_and_grading": 57,
+      "communication": 37,
+      "safety": 111,
+      "null": 36
+    },
+    "urgency": {
+      "normal": 544,
+      "urgent": 56
+    },
+    "replies": 129,
+    "polls": 50,
+    "rewrites_with_text": 56
+  },
+  "unique_families": 581,
+  "max_family_size": 2,
+  "next_batch": {
+    "train": 7,
+    "val": 1,
+    "test": 1
+  },
+  "independent_human_review": "pending",
+  "deficiencies": [
+    "Validation and test unstarted",
+    "Training volume and family targets pending",
+    "Poll coverage at minimum"
+  ],
+  "issues": [
+    "Independent human review pending",
+    "Similarity checks cannot establish semantic uniqueness"
+  ],
+  "checks_performed": [
+    "Schema, type, range, context, urgency, decision, privacy and rewrite checks",
+    "Model review of context, intent, labels and feedback",
+    "Normalized text versus legacy JSONL, masked similarity against production training drafts and within batch",
+    "SHA-256 checkpoint verification, family cap and coverage"
+  ],
+  "checks_unavailable": [
+    "Independent bilingual human audit",
+    "Proof of semantic uniqueness",
+    "Cross-production-split comparisons until other splits exist"
+  ],
+  "resume": "Read specification and manifest-0006.json. Next training batch 0007.",
+  "registries": [
+    "family_registry.jsonl",
+    "registry-0002.jsonl",
+    "registry-0003.jsonl",
+    "registry-0004.jsonl",
+    "registry-0005.jsonl",
+    "registry-0006.jsonl"
+  ],
+  "batch_coverage": {
+    "lang": {
+      "ro": 40,
+      "en": 40,
+      "mixed": 20
+    },
+    "decision": {
+      "publish": 40,
+      "rewrite": 20,
+      "block": 20,
+      "private_review": 20
+    },
+    "reason_code": {
+      "ok": 40,
+      "needs_specifics": 11,
+      "remove_identifiers": 9,
+      "off_topic": 3,
+      "targeted_gossip": 3,
+      "harassment_or_hate": 3,
+      "privacy_violation": 4,
+      "spam_or_scam": 4,
+      "harmful_content": 3,
+      "sensitive_report": 17,
+      "insufficient_review_context": 3
+    },
+    "category": {
+      "administration": 18,
+      "teaching_quality": 13,
+      "community": 21,
+      "infrastructure": 8,
+      "exams_and_grading": 10,
+      "communication": 8,
+      "null": 5,
+      "safety": 17
+    },
+    "urgency": {
+      "normal": 91,
+      "urgent": 9
+    },
+    "replies": 23,
+    "polls": 9,
+    "rewrites_with_text": 9
+  },
+  "batch_families": 96,
+  "batch_max_similarity": [
+    0.5957446808510638,
+    357,
+    557
+  ]
+}

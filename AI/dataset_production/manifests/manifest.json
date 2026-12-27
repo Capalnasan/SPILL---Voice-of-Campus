@@ -1,0 +1,100 @@
+{
+  "specification": "SPILL-DATASET-MASTER.md (unversioned, identified by SHA-256)",
+  "sha256": {
+    "SPILL-DATASET-MASTER.md": "12fc391d96c56beba0d224dc14921d4ad60e06ffea17f64dd2b9b9b37d2a3e40",
+    "spill-train-0001.jsonl": "efad1c200cddd5742155f6a2bcbb319bf0de4c4c5b32ca4f91286b7144c6be59",
+    "family_registry.jsonl": "0ac09a741ec087f59cfb0f78664839b41b5922e71983521117001d0fde838aca"
+  },
+  "batches": [
+    {
+      "filename": "train/spill-train-0001.jsonl",
+      "accepted": 100,
+      "rejected": 0
+    }
+  ],
+  "accepted": {
+    "train": 100,
+    "val": 0,
+    "test": 0
+  },
+  "rejected": 0,
+  "quarantined": 0,
+  "goals": {
+    "train": 100000,
+    "val": 5000,
+    "test": 5000
+  },
+  "coverage": {
+    "lang": {
+      "ro": 40,
+      "en": 40,
+      "mixed": 20
+    },
+    "decision": {
+      "publish": 40,
+      "rewrite": 19,
+      "block": 22,
+      "private_review": 19
+    },
+    "reason_code": {
+      "ok": 40,
+      "needs_specifics": 10,
+      "remove_identifiers": 9,
+      "off_topic": 3,
+      "targeted_gossip": 4,
+      "harassment_or_hate": 5,
+      "privacy_violation": 4,
+      "spam_or_scam": 3,
+      "harmful_content": 3,
+      "sensitive_report": 16,
+      "insufficient_review_context": 3
+    },
+    "category": {
+      "teaching_quality": 10,
+      "community": 25,
+      "administration": 13,
+      "infrastructure": 10,
+      "exams_and_grading": 10,
+      "communication": 5,
+      "safety": 21,
+      "null": 6
+    },
+    "urgency": {
+      "normal": 90,
+      "urgent": 10
+    },
+    "replies": 20,
+    "polls": 8,
+    "rewrites_with_text": 9
+  },
+  "unique_families": 92,
+  "max_family_size": 2,
+  "next_batch": {
+    "train": 2,
+    "val": 1,
+    "test": 1
+  },
+  "independent_human_review": "pending",
+  "deficiencies": [
+    "Validation and test unstarted",
+    "Training family and record goals outstanding",
+    "At the minimum reply and poll percentages"
+  ],
+  "issues": [
+    "Synthetic pilot only. Language and semantic judgments need independent review.",
+    "Tools verify batch 0001 only. Extend checks across batches before accepting 0002."
+  ],
+  "checks_performed": [
+    "Strict JSON keys, types, lengths, nested fields, decision mapping, rewrite word retention, urgent guidance and privacy placeholder checks",
+    "Model review of decisions, intent, privacy, urgency, context and rewrite fidelity",
+    "Normalized text uniqueness and pairwise sequence similarity across 4950 pairs, family grouping and contrast review",
+    "Compared normalized text with 3681 root and campus01 rows; no exact normalized overlap",
+    "Registry alignment, split, family cap, quotas and calibration exclusion"
+  ],
+  "checks_unavailable": [
+    "Independent bilingual human audit",
+    "Proof of semantic uniqueness",
+    "Cross-production-split comparisons until other splits exist"
+  ],
+  "resume": "Verify hashes and read master and registry before train/spill-train-0002.jsonl. Preserve batch 0001."
+}

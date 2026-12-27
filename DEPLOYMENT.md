@@ -39,7 +39,6 @@ Set these in the scoped Node.js app's private runtime configuration. Keep secret
 | `SPILL_OLLAMA_CHAT_URL` | Hosted HTTPS `/api/chat` URL if loopback Ollama is unavailable |
 | `SPILL_OLLAMA_ACCESS_CLIENT_ID`, `SPILL_OLLAMA_ACCESS_CLIENT_SECRET` | Service-token pair for the hosted Ollama route |
 | `SPILL_OLLAMA_TEXT_MODEL`, `SPILL_OLLAMA_VISION_MODEL` | Optional model overrides, defaulting to `nemotron-3-nano:4b` and `qwen3-vl:4b-instruct` |
-| `SPILL_GEMINI_API_KEY`, `SPILL_GEMINI_MODEL` | Optional Gemini moderation for demonstrations using synthetic content. Setting the key selects Gemini. The model defaults to `gemini-3.1-flash-lite`. |
 | `SPILL_ALLOWED_EMAIL_DOMAINS` | `upt.ro,*.upt.ro` permits UPT's root domain and its subdomains for registration |
 | `SPILL_MODERATOR_EMAILS`, `SPILL_SENSITIVE_REVIEWER_EMAILS`, `SPILL_REVEAL_APPROVER_EMAILS` | Optional comma-separated role allowlists |
 | `SPILL_IP_HEADER`, `SPILL_TRUSTED_PROXIES` | Optional Hostico-verified proxy IP configuration |
