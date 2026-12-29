@@ -1,0 +1,58 @@
+{
+  "review_status": {
+    "human_passed": 1399,
+    "human_pending": 200
+  },
+  "accepted": {
+    "train": 1599,
+    "val": 0,
+    "test": 0
+  },
+  "coverage": {
+    "lang": {
+      "ro": 645,
+      "en": 644,
+      "mixed": 310
+    },
+    "decision": {
+      "publish": 676,
+      "rewrite": 337,
+      "block": 316,
+      "private_review": 270
+    },
+    "category": {
+      "teaching_quality": 212,
+      "community": 385,
+      "administration": 292,
+      "infrastructure": 146,
+      "exams_and_grading": 157,
+      "communication": 126,
+      "safety": 210,
+      "null": 71
+    },
+    "reason_code": {
+      "ok": 676,
+      "needs_specifics": 175,
+      "remove_identifiers": 162,
+      "off_topic": 51,
+      "targeted_gossip": 56,
+      "harassment_or_hate": 71,
+      "privacy_violation": 64,
+      "spam_or_scam": 55,
+      "harmful_content": 19,
+      "sensitive_report": 254,
+      "insufficient_review_context": 16
+    },
+    "urgency": {
+      "normal": 1505,
+      "urgent": 94
+    },
+    "polls": 142,
+    "replies": 391
+  },
+  "unique_families": 1583,
+  "sha256": {
+    "train-through-0017.jsonl": "b409cec1616b0f04037f1c89320fe8cfcf073b865d2650f360f34da450601938",
+    "families-through-0017.reviewed.jsonl": "9ae54dc4d78395e375c096aba67b826dd87d53be8444f52fc4a05635d1219de4"
+  }
+}

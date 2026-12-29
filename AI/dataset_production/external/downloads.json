@@ -1,0 +1,128 @@
+[
+  {
+    "file": "readerbench/ro-offense/README.md",
+    "bytes": 7180,
+    "sha256": "51de506db6982ca8ae6f347f36192cc58fa8d47acf1e94af226da7d507fae455",
+    "source": "https://huggingface.co/datasets/readerbench/ro-offense/resolve/e693e8bbb195b3b4c2911ba82cae237a91042cdb/README.md"
+  },
+  {
+    "file": "readerbench/ro-offense/test.csv",
+    "bytes": 557812,
+    "sha256": "ddc25a59a4cf19a484ae528c1fc4abadac0fe54fe270a60480bd8a3c9b0ddbc1",
+    "source": "https://huggingface.co/datasets/readerbench/ro-offense/resolve/e693e8bbb195b3b4c2911ba82cae237a91042cdb/test.csv"
+  },
+  {
+    "file": "readerbench/ro-offense/test_ner.csv",
+    "bytes": 555471,
+    "sha256": "bb7cac7c4300d6f1bf6406256f97cbfcd19bc3730f5f3f822299736584bf1d31",
+    "source": "https://huggingface.co/datasets/readerbench/ro-offense/resolve/e693e8bbb195b3b4c2911ba82cae237a91042cdb/test_ner.csv"
+  },
+  {
+    "file": "readerbench/ro-offense/train.csv",
+    "bytes": 2261082,
+    "sha256": "09461d48b756cd15f74da85dc8f691a2b8747da8d6e46890eda368fa09abf76e",
+    "source": "https://huggingface.co/datasets/readerbench/ro-offense/resolve/e693e8bbb195b3b4c2911ba82cae237a91042cdb/train.csv"
+  },
+  {
+    "file": "readerbench/ro-offense/train_ner.csv",
+    "bytes": 2250453,
+    "sha256": "4df0e764318bf37d62d8e2322a77b61d3035cb1f18edebd56cfb2d5e3de5c1ed",
+    "source": "https://huggingface.co/datasets/readerbench/ro-offense/resolve/e693e8bbb195b3b4c2911ba82cae237a91042cdb/train_ner.csv"
+  },
+  {
+    "file": "readerbench/ro-fb-offense/README.md",
+    "bytes": 4194,
+    "sha256": "8ea3ebdf2bd50b6fcf91209b7e7aace188293794ba83c13741a88b1a66bd423e",
+    "source": "https://huggingface.co/datasets/readerbench/ro-fb-offense/resolve/b63942bf00044ed3db0013ed8d052217b9f986d9/README.md"
+  },
+  {
+    "file": "readerbench/ro-fb-offense/ro-fb-offense.csv",
+    "bytes": 366812,
+    "sha256": "308ac39f3e86375e0860fe487617192cc99459cf1210278a3630636d27f66dae",
+    "source": "https://huggingface.co/datasets/readerbench/ro-fb-offense/resolve/b63942bf00044ed3db0013ed8d052217b9f986d9/ro-fb-offense.csv"
+  },
+  {
+    "file": "readerbench/ro-fb-offense/test.csv",
+    "bytes": 70071,
+    "sha256": "b5d33d8a2cbccaf258cfc9d1c6ce730b6ae1808a3ee04bdb9ff20701e3c7adc9",
+    "source": "https://huggingface.co/datasets/readerbench/ro-fb-offense/resolve/b63942bf00044ed3db0013ed8d052217b9f986d9/test.csv"
+  },
+  {
+    "file": "readerbench/ro-fb-offense/train.csv",
+    "bytes": 296769,
+    "sha256": "14da4e6f2db0813e269c267ff53472bbe6976362bddc7297e1e1b4540c8e7958",
+    "source": "https://huggingface.co/datasets/readerbench/ro-fb-offense/resolve/b63942bf00044ed3db0013ed8d052217b9f986d9/train.csv"
+  },
+  {
+    "file": "nvidia/Nemotron-PII/README.md",
+    "bytes": 4969,
+    "sha256": "18c6215fb72c66e5c9fc833130f589e407cae906760f8977409deba0f1f5af4e",
+    "source": "https://huggingface.co/datasets/nvidia/Nemotron-PII/resolve/b70ffaf5ff39e079776134c5bf4381f00a9fd1ed/README.md"
+  },
+  {
+    "file": "nvidia/Nemotron-PII/data/test-00000-of-00001.parquet",
+    "bytes": 150968398,
+    "sha256": "1a4b0512ecb5370f0992d29d0f9c07351e6de13f0d7ea33bb18cecb984780247",
+    "source": "https://huggingface.co/datasets/nvidia/Nemotron-PII/resolve/b70ffaf5ff39e079776134c5bf4381f00a9fd1ed/data/test-00000-of-00001.parquet"
+  },
+  {
+    "file": "nvidia/Nemotron-PII/data/train-00000-of-00001.parquet",
+    "bytes": 156334329,
+    "sha256": "9cb1a88c339ab84ddbc35ccdde4f6bb713300f5585881f9e02b8db1e0dfdbece",
+    "source": "https://huggingface.co/datasets/nvidia/Nemotron-PII/resolve/b70ffaf5ff39e079776134c5bf4381f00a9fd1ed/data/train-00000-of-00001.parquet"
+  },
+  {
+    "file": "google/civil_comments/README.md",
+    "bytes": 7734,
+    "sha256": "8ce0fee0cce0d54ddd5daaad7ba7cd5ed31d78b8e8f2d5cd2345b0dd015932c6",
+    "source": "https://huggingface.co/datasets/google/civil_comments/resolve/f2970eb3a55777454c94069077cc8d9b5866312d/README.md"
+  },
+  {
+    "file": "google/civil_comments/data/test-00000-of-00001.parquet",
+    "bytes": 20800265,
+    "sha256": "410f803ff161e7c4ba005db7de5b444cac413f4861bf056b0fd69d670d75aa08",
+    "source": "https://huggingface.co/datasets/google/civil_comments/resolve/f2970eb3a55777454c94069077cc8d9b5866312d/data/test-00000-of-00001.parquet"
+  },
+  {
+    "file": "google/civil_comments/data/train-00000-of-00002.parquet",
+    "bytes": 193527147,
+    "sha256": "c20f01c3aecbdd942886cacb0ee67e995df33bc712a622fde75927ed3d6ccefe",
+    "source": "https://huggingface.co/datasets/google/civil_comments/resolve/f2970eb3a55777454c94069077cc8d9b5866312d/data/train-00000-of-00002.parquet"
+  },
+  {
+    "file": "google/civil_comments/data/train-00001-of-00002.parquet",
+    "bytes": 186778090,
+    "sha256": "a76af69d7b24758bc38b196bc422d4767935c1dd7d3c1465554649c546d99ccb",
+    "source": "https://huggingface.co/datasets/google/civil_comments/resolve/f2970eb3a55777454c94069077cc8d9b5866312d/data/train-00001-of-00002.parquet"
+  },
+  {
+    "file": "google/civil_comments/data/validation-00000-of-00001.parquet",
+    "bytes": 20955569,
+    "sha256": "2e0eb65474e7e1290df8689fc93eea783160c898c09ae15382c0a9662367bd03",
+    "source": "https://huggingface.co/datasets/google/civil_comments/resolve/f2970eb3a55777454c94069077cc8d9b5866312d/data/validation-00000-of-00001.parquet"
+  },
+  {
+    "file": "hate-alert/HateXplain/Data/dataset.json",
+    "bytes": 12256170,
+    "sha256": "63bb3340fee0ec469b09690d04cb68f7c187787dd8b83807f071892c084967fb",
+    "source": "https://raw.githubusercontent.com/hate-alert/HateXplain/01d742279dac941981f53806154481c0e15ee686/Data/dataset.json"
+  },
+  {
+    "file": "hate-alert/HateXplain/Data/post_id_divisions.json",
+    "bytes": 591921,
+    "sha256": "c2fb0d89862e7897b11ea3e9380753f15a793482b4b70ad0532dfb1212212835",
+    "source": "https://raw.githubusercontent.com/hate-alert/HateXplain/01d742279dac941981f53806154481c0e15ee686/Data/post_id_divisions.json"
+  },
+  {
+    "file": "hate-alert/HateXplain/LICENSE",
+    "bytes": 1070,
+    "sha256": "56fc351d0e8ebf939208f88cdb27e00833148b957b347a069f38ee88e5fc8db6",
+    "source": "https://raw.githubusercontent.com/hate-alert/HateXplain/01d742279dac941981f53806154481c0e15ee686/LICENSE"
+  },
+  {
+    "file": "hate-alert/HateXplain/README.md",
+    "bytes": 7282,
+    "sha256": "7f02071fa1bfab1b07aeda32d911bfaa5598b07b631f3fa688b06a9b4efad684",
+    "source": "https://raw.githubusercontent.com/hate-alert/HateXplain/01d742279dac941981f53806154481c0e15ee686/README.md"
+  }
+]

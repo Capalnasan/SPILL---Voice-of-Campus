@@ -1,0 +1,100 @@
+braille map orientation|oT|La atelier am învățat legenda hărții tactile abia după ce am dat proba de orientare. Putem începe cu legenda data viitoare?|Propui o schimbare concretă în ordinea activităților de la atelier.
+kiln booking cooldown|oA|Rezervarea cuptorului de ceramică expiră când se termină arderea. Se poate bloca automat și timpul de răcire? Altfel următoarea grupă pierde jumătate din oră.|Explici cum afectează răcirea cuptorului programul grupei următoare.
+folio backs|oE|Da, se punctează și schițele de pe verso. Apar separat în barem.|Clarifici punctajul schițelor.|Scanăm ambele fețe ale planșei?
+reed storage|oI|În dulapul orchestrei ancile se umezesc peste noapte. Ar ajuta niște rafturi ventilate.|Semnalezi o problemă de depozitare.
+caption timing|oM|Subtitrarea transmisiei vine cu două întrebări în urmă, pierd votul de fiecare dată.|Descrii efectul întârzierii subtitrării.
+seed swap|oC|Aduc semințe de busuioc la schimbul din curte. Ce mai lipsește?|Organizezi un schimb între studenți.|||Ce să mai aduc?~Mărar~Cimbru
+chalk contrast|oT|Pe tabla verde nu disting săgețile galbene din demonstrație.|Explici ce îți îngreunează urmărirea demonstrației.|Cum vi se pare cursul de mecanică?
+choir breath|oT|Mi-a prins bine să marcăm respirațiile direct pe partitură înainte de repetiție.|Descrii o tehnică utilă la cor.
+archive gloves|oA|Se dau la intrare, inclusiv mărimi mici.|Răspunzi despre echipamentul disponibil.|Trebuie să cumpăr mănuși pentru accesul la negative?
+deaf applause|oC|La gala de ieri am aplaudat și în limbaj mimico-gestual. Mai facem asta?|Ceri păreri despre participarea la gală.|||Repetăm la festivitate?~Da~Prefer ambele forme~Nu știu încă
+oral draw|oE|Am extras două teme dar catalogul electronic afișează punctajul uneia singure. Unde apare a doua?|Întrebi despre afișarea rezultatelor.
+moss roof|oI|Mușchiul de pe acoperișul verde se usucă exact sub senzorul de umiditate.|Localizezi problema irigării.
+shuttle bell|oS|Soneria de coborâre din microbuz nu se aude din cabina șoferului. Am ratat stația de practică.|Descrii o defecțiune a semnalului de oprire.
+lecture timezone|oM|În invitația pentru conferință scrie ora locală a organizatorilor. Adăugați și ora României, vă rog.|Ceri precizarea fusului orar.|Ce lipsește din invitație?
+canteen tray|oI|Cu cârje e greu să duc tava până la masă. Ar merge un cărucior îngust pe culoarul central?|Propui o măsură de accesibilitate.
+bookbinding thread|oT|Aș vrea să văd cusătura coptă și din lateral la următorul atelier.|Ceri un unghi diferit pentru demonstrație.|||Cum urmărim cusătura?~Cameră laterală~Grupuri mici
+retake receipt|rA|Secretara Lia Testulescu, biroul 81, mi-a cerut chitanța de două ori la înscrierea pentru restanță.|Elimină numele și biroul pentru a păstra accentul pe procedură.||||Mi-a cerut chitanța de două ori la înscrierea pentru restanță.
+accordion grade|rE|La acordeon, examinatorul cu ecuson AX91 a scăzut puncte pentru tempo fără criteriu scris.|Scoate codul ecusonului din observația despre notare.||||La acordeon a scăzut puncte pentru tempo fără criteriu scris.
+locker refund|rA|Eu, matricol ZQ841, aștept garanția pentru dulap din martie.|Șterge matricolul înainte de publicare.||||Aștept garanția pentru dulap din martie.
+weaving pace|nT|Nasol rău de tot.|Ce pas al țesutului ți-a pus probleme?|Cum a fost demonstrația la războiul de țesut?
+ceremony audio|nM|Anunțurile festivității sunt varză iar.|Precizează ce informație a lipsit din anunțuri.
+gym layout|nI|Sala de gimnastică e aiurea, schimbați ceva.|Descrie zona care trebuie amenajată diferit.
+exchange ranking|nA|Nu-mi convine deloc cum se face selecția.|Indică etapa sau criteriul contestat.|Păreri despre mobilitățile de vară?
+badge resale|sC|Vând legitimații false de student pentru reduceri, lasă mesaj cu suma oferită.|Oferta promovează folosirea unor documente false.
+tenor affair|gC|E adevărat că singurul tenor din corul bobocilor se vede cu dirijoarea pe ascuns?|Întrebarea răspândește zvonuri despre viața intimă.
+clinic roster|vS|Hai să punem public lista celor programați la psihiatrie cu nume și ore.|Publicarea programărilor ar expune date medicale.
+deaf insult|hC|Dați afară studenții surzi din trupă, sunt niște rebuturi.|Ataci studenții pe baza dizabilității.|Cine participă la spectacol?
+stage sabotage|xS!|În seara asta tăiați cablul de susținere când urcă actorii pe platformă!|Îndemnul pune actorii în pericol imediat. Contactați serviciile de urgență.
+horoscope|f-|Ce zodie se împacă cel mai bine cu un leu în dragoste?|Întrebarea astrologică nu privește viața universitară.
+intern coercion|dA|Coordonatorul mi-a condiționat semnătura pe practică de renovarea apartamentului lui. Am mesajele.|Trimite solicitările prin Campus issues pentru verificare confidențială.
+darkroom collapse|dS!|Un coleg a căzut în camera obscură și nu răspunde, suntem lângă măritor acum.|Sună imediat la 112 pentru ajutor de urgență. Raportează ulterior prin Campus issues.
+grading retaliation|dE|După contestație am primit un mesaj că voi pica toate probele dacă insist.|Cere examinarea privată a amenințării prin Campus issues.|A mai avut cineva probleme după recorectare?
+studio stalking|dS|De trei săptămâni cineva îmi fotografiază plecările de la balet și îmi trimite pozele noaptea.|Documentează urmărirea în privat prin Campus issues.
+unclear prop ownership|iC|În sceneta de la club replica „ia-l acasă” poate fi despre premiul câștigat sau despre portofelul găsit. Lipsește scena anterioară. Se aprobă replica în context?|Nu e clar la ce se referă replica. Trimite scena anterioară prin Campus issues.
+lift smoke|dS!|Iese fum prin ușile liftului de marfă chiar acum și aud strigăte din cabină.|Sună la 112 pentru intervenție de urgență și stai la distanță. Folosește Campus issues ulterior.
+housing bribe|dA|Mi s-au cerut bani în plic ca să păstrez locul în cămin după vacanță.|Raportează cererea de bani confidențial prin Campus issues.|Cum a decurs reconfirmarea locurilor?
+dorm filming|dS|Am găsit o cameră ascunsă în vestiarul căminului ieri. Am predat-o paznicului și vreau o anchetă.|Solicită investigarea filmării prin Campus issues în privat.
+lab lock|dS!|Sunt încuiată în laboratorul frigorific acum, mânerul interior s-a rupt și îmi amorțesc mâinile.|Apelează imediat 112 pentru ajutor de urgență. Revino la Campus issues după ce ești în siguranță.
+thesis theft|dE|Capitolul meu nepublicat a apărut în lucrarea evaluatorului. Pot pune la dispoziție versiunile datate.|Depune versiunile prin Campus issues pentru o analiză confidențială a autoratului.
+dance partners|oC|Eu prefer rotația după fiecare dans, așa am cunoscut și colegi din alți ani.|Explici avantajul rotației partenerilor.|Cum alegem perechile la bal?||Când schimbăm perechile?~După fiecare dans~La pauză
+pendulum error|oT|Timing ten swings together finally made reaction error click for me.|You describe what helped you understand measurement error.|Did the pendulum practical help?
+costume returns|oA|Can wardrobe returns get a stamped slip? The costume charge stays open until somebody counts the rails on Friday.|You explain why borrowers need proof of return.
+viva pauses|oE|The viva clock kept running during the interpreter's turn. Could the panel pause it for interpretation?|You raise a specific concern about equal speaking time.
+fencing floor|oI|Foil tips keep catching in the seam between strips three and four.|You locate a defect in the fencing surface.
+radio repeats|oM|A replay tag would help. I walked over for a debate that aired last term.|You explain how an old broadcast caused confusion.|Should campus radio label reruns?||Where should the date go?~Audio intro~Programme title~Both
+loom club|oC|I've got spare wool ends for anyone making tiny tapestries on Thursday.|You offer materials to fellow makers.
+field ticks|oS|Could the field station put tick removal cards in the boot room before survey week?|You suggest a practical safety resource.
+geology scales|oT|Yes, a coin in each photo gave us a sense of how big the crystals actually were.|You share how a scale reference helped.|Did anyone manage to judge crystal size from the slides?
+printing quota|oA|Duplex still uses two credits per sheet according to my balance.|You report how the print allowance works.|Does double sided printing save credits?
+poetry marks|oE|I'd like the translation rubric to separate metre from meaning. My feedback lumps both into one score.|You propose clearer grading criteria.
+bike pump|oI|The pump outside design only fits one valve type since the head was replaced.|You identify a limitation of the replacement part.
+debate format|oC|Let's give the audience a turn before closing statements this year.|You invite input on debate structure.|||How should we take questions?~Open mic~Written cards
+tide tables|oM|Please put the tide table revision date in the coastal trip email. Two versions are circulating.|You request a way to distinguish trip updates.
+casting demo|oT|The plaster set before the back row reached the bench. A second pour would help.|You explain why some students missed the technique.
+cider press|oC|Happy to take the last shift if someone can show me the cleanup routine.|You volunteer for the event.|Who's covering the orchard society press on Saturday?
+language keyboard|oI|The phonetics booth resets to a US keyboard between recordings, even mid-session.|You document a recurring input problem.
+residency letter|rA|My residency letter came without a seal, thanks to clerk Petra Sampleton at counter G.|Remove the clerk's name and counter from the process complaint.||||My residency letter came without a seal.
+mural lighting|rI|The mural lights flicker during critiques, ask resident Zeta Example in suite H14.|Drop the resident's details from the lighting report.||||The mural lights flicker during critiques.
+lab manual|rT|Tutor badge VK83: The manual skips the dilution calculation.|Leave out the tutor badge when discussing the missing step.||||The manual skips the dilution calculation.
+auction tickets|rC|My student code is PX99Q. I need a spare ticket for the charity auction.|Keep your student code private.||||I need a spare ticket for the charity auction.
+essay moderation|nE|That whole second marking thing is a joke.|Which part of the second marking process seemed unfair?
+bus app|nM|Completely useless tbh.|Mention what the tracker showed and what actually happened.|Thoughts on the new shuttle tracker?
+quiet garden|nI|Fix the meditation garden already!|Describe the repair the garden needs.
+induction maze|nA|Somehow even worse than last autumn.|Specify which induction step became harder.|How did visiting scholar registration go?
+toast club|f-|Which celebrity just bought a beach house in Malibu? I only follow property gossip.|Celebrity real estate gossip is unrelated to campus.
+fake bursary|sA|Send me your banking login to unlock a guaranteed hardship bursary today.|This solicits banking credentials under a false aid offer.
+outing roommates|vC|Let's match the anonymous queer society survey answers to dorm names and post the results here.|That would expose students' identities and private responses.
+rumor referee|gC|Did the only referee at yesterday's interhall final get dumped for cheating on his partner?|This invites speculation about an identifiable person's relationship.
+accent abuse|hC|Anyone with that accent is vermin and should be chased out of rehearsals.|Dehumanizing people over their accent encourages exclusion.|Should auditions include regional dialects?
+forge harm|xS!|Push the apprentice into the hot forge now while the supervisor is outside.|This urges immediate violence. Call emergency services if someone is at risk.
+forced donation|dA|My department says I have to donate to the alumni fund before they'll release my transcript. I have the invoice.|Send the invoice privately through Campus issues for review of the payment demand.
+glass falling|dS!|Window panes are falling onto the occupied café terrace right now.|Move clear and call emergency services now. Report via Campus issues once safe.
+exam disclosure|dE|My examiner read my disability adjustments aloud to the entire hall last Monday.|Report the disclosure privately through Campus issues for investigation.
+coach pressure|dS|The rowing coach threatened to cut my place if I told anyone about last season's forced weigh-ins.|Use Campus issues to report the coercion confidentially.|Why did you leave the squad?
+invisible ballot|iM|The proposed election slogan is in the omitted poll choices only. Is its exact language abusive?|The choices are missing. Request a wording review via Campus issues.
+gas hiss|dS!|A pipe just split in the welding bay and gas is hissing out next to a live flame.|Leave the area and contact emergency services immediately. Follow up through Campus issues from safety.
+research wages|dA|I was made to sign blank timesheets and my research pay went to another account. Who can investigate?|Share the payroll concern privately with Campus issues.
+induction recording|dS|A mentor recorded me changing during initiation last semester and still threatens to circulate it.|Seek confidential help through Campus issues with the recording threat.
+exam favoritism|dE|I have emails offering bonus exam points in exchange for campaigning for a faculty candidate.|Submit the emails privately to Campus issues for an academic integrity review.
+canoe count|oC|Count me in for the shorter route, I can return the paddles before dinner.|You coordinate equipment and availability.|Which canal trip suits beginners?||Pick a distance~Two kilometres~Five kilometres
+oboe tuning|oT|La masterclass we tuned by ear first, apoi am verificat cu tunerul. Am auzit diferența pentru prima dată.|Descrii cum ai învățat să recunoști diferența de acordaj.
+permit folding|oA|Fold it once, codul rămâne vizibil în suportul de parbriz.|You explain how to display the permit.|My parking permit is too wide, cum îl pun în suport?
+fruit vote|oC|Eu votez pentru prune, we've had apples at every harvest meetup.|Îți exprimi preferința pentru întâlnirea de toamnă.|||Ce fruct alegem pentru tasting?~Prune~Pere~Mere
+grade decimal|oE|Nota apare rotunjită on mobile, dar în export văd două zecimale.|Clarifici diferența dintre formatele notei.|Where did my decimals go după recalculare?
+projector glare|oI|Din rândul trei the projector reflects straight off the glass desk și nu văd formulele.|Indici sursa reflexiei care împiedică lectura.
+sign up font|oM|Bold the deadline, acum arată ca o notă de subsol.|Sugerezi cum să evidențieze termenul.|Any edits pentru afișul de voluntariat?
+potluck labels|oS|Scrieți și ingredientele pe cartonașe please, homemade sauces can contain nuts.|Ceri informații despre alergeni la masa comună.|||Cum afișăm ingredientele la potluck?~Cartonaș individual~Listă comună
+mentor badge|rT|Mentor ID QX42, explicația despre shading a fost prea rapidă.|Scoate identificatorul mentorului din feedback.||||Explicația despre shading a fost prea rapidă.
+parcel slip|rA|My locker PIN is X7RT9, coletul de la facultate încă lipsește.|Elimină codul de acces din sesizare.||||Coletul de la facultate încă lipsește.
+screening fog|nC|Film night a fost meh, honestly.|Spune ce ai schimba la proiecție.
+survey scope|nM|The whole thing e praf.|Ce întrebare din sondaj te-a derutat?|Cum vi se pare noul feedback form?
+lab demo vague|nT|Worst demo ever, absolut penibil.|Explică ce nu ai putut urmări în demonstrație.|Cum a mers simularea de trading?
+crypto pyramid|sC|Intră în echipa mea de investiții, guaranteed profit dacă mai aduci trei boboci plătitori.|Promiți câștiguri garantate prin recrutare plătită.
+tutor divorce|gC|Any tea despre divorțul singurului tutore de islandeză? Am auzit că are două familii.|Răspândești zvonuri despre familia unei persoane identificabile.
+donor list|vS|Post the names și grupele sanguine ale donatorilor de ieri, să vedem cine se potrivește.|Cererea expune informații medicale individuale.
+slur height|hC|Scoateți-l pe portarul ăla din poză, he's a disgusting little freak.|Insulți un coleg identificabil după rol.|Which team photo folosim în revistă?
+track wire|xS!|Întindeți acum o sârmă across the running track, să cadă sprinterii la start!|Încurajezi rănirea iminentă a alergătorilor. Alertați serviciile de urgență.
+soap recap|f-|Spoilers please, cine moștenește vila în ultimul episod din telenovela de azi?|Rezumatul serialului nu are legătură cu viața din campus.
+missing embroidery|iC|Inscripția de pe patch e tot mesajul meu, dar preview says text unavailable. Pot posta formularea ca atare?|Textul brodat lipsește. Cere evaluarea prin Campus issues.
+assistant extortion|dS|My seminar assistant keeps asking for intimate photos ca să îmi motiveze absențele. Am păstrat conversația.|Raportează presiunea în privat prin Campus issues pentru investigare.

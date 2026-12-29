@@ -1,0 +1,93 @@
+{
+  "splits": {
+    "train": {
+      "count": 1999,
+      "language": {
+        "ro": 805,
+        "en": 804,
+        "mixed": 390
+      },
+      "replies": 482,
+      "polls": 174,
+      "decision": {
+        "publish": 833,
+        "rewrite": 418,
+        "block": 400,
+        "private_review": 348
+      },
+      "category": {
+        "teaching_quality": 263,
+        "community": 474,
+        "administration": 366,
+        "infrastructure": 180,
+        "exams_and_grading": 205,
+        "communication": 158,
+        "safety": 270,
+        "None": 83
+      },
+      "reason_code": {
+        "ok": 833,
+        "needs_specifics": 217,
+        "remove_identifiers": 201,
+        "off_topic": 63,
+        "targeted_gossip": 71,
+        "harassment_or_hate": 83,
+        "privacy_violation": 78,
+        "spam_or_scam": 74,
+        "harmful_content": 31,
+        "sensitive_report": 320,
+        "insufficient_review_context": 28
+      },
+      "urgency": {
+        "normal": 1871,
+        "urgent": 128
+      },
+      "families": 1980
+    },
+    "val": {
+      "count": 0,
+      "language": {},
+      "replies": 0,
+      "polls": 0,
+      "decision": {},
+      "category": {},
+      "reason_code": {},
+      "urgency": {},
+      "families": 0
+    },
+    "test": {
+      "count": 0,
+      "language": {},
+      "replies": 0,
+      "polls": 0,
+      "decision": {},
+      "category": {},
+      "reason_code": {},
+      "urgency": {},
+      "families": 0
+    }
+  },
+  "issues": [
+    "train volume or surfaces",
+    "train family limits",
+    "val volume or surfaces",
+    "val reasons ro",
+    "val reasons en",
+    "val reasons mixed",
+    "val coverage",
+    "test volume or surfaces",
+    "test reasons ro",
+    "test reasons en",
+    "test reasons mixed",
+    "test coverage"
+  ],
+  "rejected": 70,
+  "review": {
+    "human_passed": 1399,
+    "human_pending": 600
+  },
+  "limitations": [
+    "Same model used for generation and screening",
+    "Semantic family isolation requires independent review"
+  ]
+}

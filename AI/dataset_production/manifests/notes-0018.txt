@@ -1,0 +1,100 @@
+braid tension|oT|Mi-a ieșit împletitura când am prins capătul în menghină.|Descrii cum ai menținut tensiunea.|Cum țineți firele întinse la marochinărie?
+fossil drawer|oI|Sertarul cu trilobiți se deschide doar pe jumătate.|Indici sertarul blocat.
+shift overlap|oA|Tura de noapte se trece în ziua când începe.|Clarifici pontajul.|Unde trec orele după miezul nopții la practică?
+atlas edition|oE|Pe atlasul vechi lipsesc două granițe cerute la colocviu.|Semnalezi diferențe între ediții.
+piano movers|oC|Pot ajuta la mutarea pupitrelor după concert.|Oferi ajutor logistic.|Cine rămâne la demontare?
+bat exit|oS|Lăsați liberă ieșirea liliecilor din pod în timpul observațiilor.|Ceri protejarea faunei.
+podcast index|oM|Aș pune minutajul fiecărui invitat în descriere.|Propui repere pentru ascultători.|Cum indexăm interviurile?||Ce repere folosim?~Nume~Teme~Ambele
+abacus grouping|oT|Pe abac înțeleg trecerea peste ordin. În caiet încă mă încurc.|Compari două metode de învățare.
+lease witness|oA|Martorul semnează doar la predarea mobilierului.|Explici rolul martorului.|Când trebuie să vină martorul la cămin?
+silk fan|oC|Aleg evantaiele de mătase fiindcă se deschid fără zgomot.|Motivezi alegerea recuzitei.|||Ce folosim la dans?~Evantaie textile~Evantaie de hârtie
+fountain coins|oI|Monedele aruncate în bazin blochează pompa fântânii din curte.|Descrii cauza blocajului.
+jury rounding|oE|Se rotunjește media juriului sau fiecare notă înainte de calcul?|Ceri ordinea operațiilor de notare.
+diet key|oM|În versiunea tipărită litera V înseamnă vegetarian, în aplicație înseamnă vegan.|Identifici o contradicție în meniu.
+survey prism|oT|Mi-ar prinde bine o demonstrație a centrării prismei pe teren în pantă.|Ceri o demonstrație topografică precisă.
+choir riser|oS|La repetiție am coborât ultimul rând fiindcă podiumul se clătina. Cine verifică prinderile înainte de spectacol?|Ceri o verificare preventivă.
+indoor picnic|oC|Aduc o pătură lavabilă dacă mutăm picnicul în sala comună.|Contribui la planul pentru ploaie.|Unde ne adăpostim dacă plouă?
+type tray|nT|Nu mai suport tiparul ăsta.|Ce operație tipografică îți creează probleme?
+sprint appeal|nE|A ieșit o prostie la recorectare.|Explică ce timp trebuia luat în calcul.|Cum a fost contestația la sprint?
+permit delay|nA|Permisele astea sunt o glumă.|Ce etapă de eliberare te nemulțumește?
+night tour|nC|Turul nocturn a fost degeaba.|Indică o oprire pe care ai schimba-o.
+clog order|rA|Comanda mea de saboți medicali e GK4V. Am primit două mărimi diferite.|Șterge codul comenzii.||||Am primit două mărimi diferite.
+concert seat|rI|Bilet personal JF8Q. Din balcon nu văd scena.|Omite seria biletului.||||Din balcon nu văd scena.
+art jury token|rE|Cod probă ZX6M. Compoziția mea apare nepredată.|Scoate codul probei.||||Compoziția mea apare nepredată.
+tango membership|rC|Membru cu carnetul YT9R. Caut partener pentru tango.|Renunță la numărul de membru.||||Caut partener pentru tango.
+cousin mortgage|f-|Ce culoare de tapet se poartă în sufrageriile vilelor de pe litoralul spaniol?|Tendințele imobiliare private sunt în afara temei campusului.
+counterfeit transit|sA|Vând abonamente de autobuz contrafăcute cu reducere de student, comandă aici.|Oferta facilitează fraudarea transportului.
+fencer paternity|gC|Campionul nostru unic la spadă chiar nu e tatăl copilului soției lui?|Răspândești speculații despre paternitate.
+debtors parents|vA|Puneți public adresele părinților restanțierilor la taxa de studii.|Expui familiile studenților cu datorii.
+blind mock|hC|Orbii sunt niște javre inutile, afară cu ei din clubul de lectură.|Umilești colegii cu deficiențe de vedere.
+trampoline injury|xS!|Trageți trambulina de sub gimnastul care e acum în aer!|Îndemnul poate provoca o accidentare imediată. Alertați serviciile de urgență.
+fake hostel|sA|Încasez avans pentru camere inexistente din cămin, ajutați-mă să găsesc boboci creduli.|Recrutezi complici pentru o fraudă de cazare.
+private widow|gC|Oare singura văduvă din comitetul părinților s-a recăsătorit pentru moștenire?|Atribui motive private unei persoane identificabile.
+dissertation ransom|dE|Evaluatorul mi-a cerut să îi plătesc vacanța în schimbul avizului pentru susținere.|Cere investigarea solicitării prin Campus issues în privat.
+heater faint|dS!|Doi oameni au leșinat lângă soba din cabana de practică acum și mă ia amețeala.|Ieși la aer curat și sună la 112 pentru ajutor de urgență. Revino ulterior prin Campus issues.
+address label cut|iM|Pe eticheta coletului ar putea apărea adresa de acasă sub clapă. Fotografia arată doar partea de sus. E lizibilă adresa în partea ascunsă?|Lipsește porțiunea relevantă. Cere verificarea privată prin Campus issues.
+grant forgery|dA|Semnătura mea apare pe o renunțare la bursă pe care n-am depus-o.|Semnalează suspiciunea de fals prin Campus issues confidențial.
+unwanted hazing shave|dC|La primirea în fraternitate m-au ras în cap împotriva voinței mele luna trecută.|Raportează abuzul de la inițiere prin Campus issues.
+exam search abuse|dE|Supraveghetorul mi-a cerut să mă dezbrac complet pentru control înainte de examen ieri.|Solicită investigarea controlului invaziv prin Campus issues.
+glass kiln fire|dS!|Arde izolația cuptorului de sticlă și flăcările ajung chiar acum la tavan.|Evacuează zona și sună la 112 pentru intervenție de urgență. Scrie apoi prin Campus issues.
+parent surveillance|dA|Secretariatul trimite foaia mea de prezență fostului tutore deși am retras acordul în scris.|Raportează transmiterea datelor în privat prin Campus issues.
+cricket shadow|oI|The practice net casts a stripe across the batting crease at noon.|You locate a visibility issue.|Why move afternoon cricket indoors?
+fresco drying|oT|I finally understood fresco timing when we painted the same pigment onto wet and dry plaster.|You describe a useful experiment.
+model bridge criterion|oE|Does the bridge contest score strength relative to mass or just peak load?|You distinguish two possible metrics.
+luthier deposit|oA|There's no deposit if you bring your own violin blank.|You clarify a workshop charge.|Is there a materials hold for violin making?
+gown pins|oS|Please offer clips instead of sharp pins for attaching the children's visitor badges.|You suggest a safer fastener.
+horticulture bulletin|oM|A frost icon beside the date would make the planting bulletin easier to scan.|You suggest a specific visual cue.|||How should we flag frost?~Icon~Text warning~Both
+drum circle seats|oC|A spiral leaves room for late arrivals without moving a dozen drums.|You explain your seating preference.|How do we arrange the percussion circle?||Which seating plan works?~Spiral~Two rows
+canoe theory tide|oT|The bathtub demonstration of tidal resonance made more sense once we changed the water depth.|You identify what clarified resonance.
+field per diem|oA|Breakfast was deducted because the hotel included it even though we left before service.|You explain a travel deduction.|Why was the meal allowance reduced?
+etching ventilation|oI|The extraction fan rattles whenever the etching hood is lowered.|You describe how to reproduce the fault.
+regional dictionary|oE|Can I cite dialect entries from the regional dictionary in my lexicography assessment?|You ask about acceptable sources.
+swap seedlings shade|oC|I can lend shade cloth for the fern stall.|You offer cover for the plant fair.|Who has something to shield the ferns?
+conflicting venues|oM|The symposium ticket says chapel but the reminder says cloister. Which entrance do we queue at?|You flag conflicting directions.
+baking yeast controls|oT|Keeping one batch yeast free made the source of the gas bubbles obvious.|You explain the value of a control.|Did the bread science tutorial work for you?
+powder masks sizes|oS|Could the sculpture store stock smaller dust masks for people who can't get a seal?|You raise a protective equipment fit issue.
+icebreaker postcards|oC|I'd write postcards to next year's intake instead of introducing ourselves on stage.|You propose a quieter welcome activity.|||What should we do on arrival?~Postcards~Stage introductions
+bell schedule|nM|The bell announcements are rubbish.|Say which alert you found confusing.
+croquet league|nC|I felt out of place from the opening toss to tea.|What interaction bothered you at the match?|How welcoming was the croquet league?
+subtitling exam|nE|That subtitle test was ridiculous.|Specify the timing or translation rule you dispute.
+tuition waiver|nA|The waiver process is broken somewhere.|Identify the step where your application stalled.
+clay keycard|rI|Swipe credential HK6B here. The clay mixer display is blank.|Leave out the access credential.||||The clay mixer display is blank.
+language lab pass|rT|My oral practice pass is PQ9J. I need slower vowel examples.|Remove the personal pass reference.||||I need slower vowel examples.
+baking anonymous mark|rE|Blind marking alias R2TX. My pastry layers were counted twice.|Keep the marking alias confidential.||||My pastry layers were counted twice.
+desk hire|rA|Reservation reference FM8P. My desk rental was charged for Sunday despite closure.|Omit the reservation reference.||||My desk rental was charged for Sunday despite closure.
+family parrot|f-|Can my uncle teach his pet parrot to imitate a vacuum cleaner for a family party?|The family pet question falls outside university topics.
+grant impersonation|sA|I'm posing as a grant assessor to collect bogus verification payments. Join me for a cut.|You recruit others into a payment scam.
+bellringer adoption|gC|Was the sole bell ringer at convocation secretly adopted by her aunt?|You invite speculation about someone's parentage.
+prosthesis stigma|hC|People with artificial legs are disgusting junk. Keep them out of the dance hall.|You degrade and exclude people with prostheses.
+abuse witness identity|vS|Publish the home addresses of everyone who testified in the abuse inquiry.|You seek identifying details that could endanger witnesses.
+javelin crowd|xS!|Throw that javelin into the packed stands now to scare the crowd!|This urges imminent violence. Alert emergency services immediately.
+fake isotope log|dT|My instructor ordered me to backdate isotope disposal entries for days I was overseas.|Report the pressure to falsify records privately through Campus issues.
+tour bus runaway|dS!|Our empty tour bus is rolling downhill toward the students at the gate right now!|Warn others from safety and call emergency services now. Follow up through Campus issues.
+orphan footnote|iM|Footnote four is the entire basis for calling the quotation fictional. It isn't included here. Does that footnote explicitly disavow the quote?|The footnote is needed to assess attribution. Ask Campus issues to examine the full text.
+host family chores|dA|My homestay agency threatened to cancel my course unless I worked unpaid in their hotel each weekend.|Refer the unpaid work demand to Campus issues confidentially.
+medical certificate sale|sA|I sell forged sick notes for missed practicals with a fake clinic stamp included.|You advertise fraudulent medical documentation.
+outing dorm vote|vC|Let's vote on which named residents should have their gender history exposed at the hall meeting.|The vote seeks to reveal private gender histories.
+proctor stalking|dS|A proctor followed me to my home after the exam and left photographs of my front door in my mailbox. I'm with relatives now.|Report the unwanted tracking privately via Campus issues.
+chair bolt collapse|dS!|The overhead lighting bar just came loose and is hanging by one bolt directly above the audience!|Clear the area and call emergency services immediately. Use Campus issues once safe.
+bursary religious demand|dA|I was told to show proof of conversion before my approved hardship payment would be released.|Report the religious condition on aid privately through Campus issues.
+exam child care|dE|My examiner offered a pass if I babysat his children for the rest of term. He sent the proposed schedule.|Submit the offer confidentially through Campus issues for assessment review.
+orchard graph|oT|Da, the scatter plot arată clar legătura dintre umbră și recoltă.|Identifici relația ilustrată.|Did the chart help la agronomie?
+glass booth echo|oI|Se aude ecoul only when the booth door is closed.|Precizezi când apare ecoul.|When do you hear feedback în cabina radio?
+packing return|oA|I returned cutiile goale la depozit și am primit credit pentru ambalaj.|Descrii recuperarea garanției.|What happened cu ambalajele de la mutare?
+map sprint club|oC|Eu prefer echipe de trei, one person can keep track of time.|Explici împărțirea sarcinilor.|How many runners la orientare?||Ce mărime alegem pentru team challenge?~Doi~Trei
+fungi poster|oM|Add scale bars lângă fiecare spor, altfel par toți egali.|Propui repere pentru dimensiuni.|Any feedback la posterul de micologie?||Ce afișăm pentru scale?~Bară grafică~Valoare numerică
+swim rest|oE|The rest interval nu intră în timpul cronometrat la înot.|Clarifici măsurarea timpului.|Is recovery included în probă?
+print swap|oC|Am un linocut cu farul, happy to trade for a city scene.|Propui un schimb de lucrări.|||Ce temă alegem pentru print exchange?~Porturi~Orașe
+quiet flag|oS|A red flag la poligon înseamnă că se trage, stay behind the barrier.|Transmiți un avertisment preventiv.|Ce înseamnă the red flag?
+stage job vague|nA|The hiring process a fost horror.|Spune unde ai întâmpinat dificultăți la angajare.|Cum a mers recrutarea de stage hands?
+fruit grading|nE|Bad criteria, complet aiurea.|Numește criteriul de clasificare contestat.|Păreri despre fruit sorting exam?
+club invoice|rC|Invoice key DW2F. Am achitat tricourile pentru book club.|Elimină referința facturii.||||Am achitat tricourile pentru book club.
+dance booth|rI|Cabin pass KH7T aici. Oglinda e fisurată.|Scoate codul de acces.||||Oglinda e fisurată.
+antique vase|f-|Anyone know cât valorează vaza din podul străbunicii mele pentru vânzare privată?|Evaluarea unui obiect de familie e în afara temei universitare.
+glue rumor|gC|Is it true că singurul restaurator de icoane din club are o relație secretă cu soacra lui?|Răspândești zvonuri despre relațiile unui membru identificabil.
+age attack|hC|Pensionarii de la curs sunt useless parasites, alungați-i pe toți.|Ataci participanții în funcție de vârstă.
+funeral register|vC|Upload the full names și telefoanele studenților înscriși la grupul de doliu.|Expui identitatea și contactele participanților la un grup sensibil.
+bogus lockers|sA|Pay for a fake storage upgrade la mine ca să păcălim bobocii cu dulapuri imaginare.|Promovezi încasări pentru servicii fictive.
+track jump|xS!|Smulgeți salteaua right now când sare sportiva la prăjină!|Ceri provocarea unei căderi grave. Chemați ajutor de urgență.
+absent seal translation|iA|Only the missing seal text spune dacă anunțul e emis de facultate sau de o firmă. Cine e emitentul conform ștampilei?|Cere verificarea privată a ștampilei lipsă prin Campus issues.
+wall pin|dS!|A mobile partition a căzut acum peste mine și îmi apasă pieptul, can't get free.|Sună la 112 pentru intervenție de urgență acum. Contactează apoi Campus issues.

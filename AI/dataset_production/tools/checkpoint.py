@@ -181,6 +181,7 @@ counts=Counter(e['family_id'] for e in families+entries)
 assert max(counts.values())<=6
 assert not {e['family_id'] for e in entries} & {e['family_id'] for e in read(man/'quarantine-0013.jsonl')}
 assert len(counts)>=meta['unique_families']
+meta['independent_human_review']='pending'
 meta['quality_gate']='Current batch passed local checks. Prior audit exclusions retained.'
 meta['active_file_rule']='Use the train-through-0013 checkpoint plus only entries in batches after 0013. Registries follow the same rule.'
 meta['audit_by_language']={lang:dict(Counter(r['target']['reason_code'] for r in old+rows if r['lang']==lang)) for lang in ('ro','en','mixed')}

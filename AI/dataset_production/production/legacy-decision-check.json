@@ -1,0 +1,13 @@
+{
+  "method": "First-token forced choice among four decision labels; no training; legacy fixtures only",
+  "scores": {
+    "val": {
+      "correct": 2,
+      "total": 8
+    },
+    "test": {
+      "correct": 4,
+      "total": 12
+    }
+  }
+}
